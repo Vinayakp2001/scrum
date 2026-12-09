@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+
+# .clasp.json contains your scriptId — add it back after initial setup
+# or keep it tracked if you're the only developer
+# .clasp.json

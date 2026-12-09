@@ -1,0 +1,14 @@
+{
+  "name": "cwms",
+  "version": "1.0.0",
+  "description": "Company Work Management System — Google Apps Script + Sheets",
+  "scripts": {
+    "push":   "clasp push",
+    "pull":   "clasp pull",
+    "deploy": "clasp deploy",
+    "logs":   "clasp logs"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2"
+  }
+}
