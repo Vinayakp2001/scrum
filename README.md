@@ -1,20 +1,70 @@
 # CWMS — Company Work Management System
 
-An internal work management platform built on Google Apps Script and Google Sheets. It tracks employees, clients, projects, tasks, daily reports, issue tickets, approvals, cross-department requests, and weekly sprints — all accessible via a role-scoped web app with Google account authentication.
+An internal work management web app built entirely on Google's free infrastructure: Apps Script as the backend, Google Sheets as the database, and Apps Script HTML Service for the frontend. Employees sign in with their existing Google accounts and get a role-scoped dashboard. No servers, no hosting costs, no external databases.
+
+---
+
+## Live URLs
+
+| Resource | URL |
+|---|---|
+| Web App | https://script.google.com/macros/s/AKfycbz3HaeRj-QU7fybfha-139WRUe_hQ7rqcte9Xe3Juxd0TMfrP58S3Lg97fp3N0G1NEVAQ/exec |
+| Spreadsheet (database) | https://docs.google.com/spreadsheets/d/1Snd5dA4EXaaiMRAwpmpHBnx57V39XEiXiobIClHJ5Bo/edit |
+| Apps Script Editor | https://script.google.com/home/projects/128lOm3BH4O33gBg26nVYvQS_REgW4hy9Z0yamGGAT03kFsCKe8cHTct2/edit |
+
+---
+
+## Roles
+
+| Role | Access |
+|---|---|
+| `EMPLOYEE` | Own tasks, daily reports, issue tickets |
+| `DEPT_HEAD` | Employee access + team roster, dept dashboard, sprint planning, CDR management, approvals queue |
+| `MGMT` | Full access across all departments, client management, company-wide dashboard |
+
+---
+
+## Departments
+
+| ID | Name |
+|---|---|
+| DEPT-01 | Management |
+| DEPT-02 | Development |
+| DEPT-03 | Design |
+| DEPT-04 | Operations |
+
+---
+
+## Modules
+
+| # | Module | Description |
+|---|---|---|
+| 1 | **Authentication** | Google account sign-in via Apps Script `USER_ACCESSING` mode. No passwords. |
+| 2 | **Employee Management** | Add, deactivate, and view employee roster. |
+| 3 | **Client & Project Management** | Track clients, link projects, auto-create Google Drive folders. |
+| 4 | **Task Management** | Full lifecycle: `Not Started → In Progress → On Hold/Blocked → In Review → Completed/Cancelled`. Priority levels and accountability fields. |
+| 5 | **Daily Reporting** | One report per employee per day. Managers see who hasn't submitted. |
+| 6 | **Issue Tickets** | Raise a ticket when a task is blocked. Dept head resolves it (self-resolve not allowed). |
+| 7 | **Approval Workflows** | Tasks requiring sign-off go through department or management tier. Full audit log. |
+| 8 | **Cross-Department Requests (CDR)** | Formal process to request work from another department. Acceptance auto-creates a task. |
+| 9 | **Sprint Planning** | Weekly sprints per department (Monday–Friday). Task commitment and carry-forward tracking. |
+| 10 | **Dashboards** | Role-specific views: employee portal, dept dashboard, management company-wide view. |
+| 11 | **Notifications** | Email notifications via Gmail. Batch processed hourly, quota-managed. |
+| 12 | **Automation** | 6 scheduled triggers: overdue checks, missing report reminders, weekly summary, dashboard cache refresh, monthly archive. |
 
 ---
 
 ## Tech Stack
 
 | Layer | Technology |
-|-------|-----------|
-| Database | Google Sheets (17 sheets, one master spreadsheet) |
-| Backend | Google Apps Script (V8 runtime) |
-| Frontend | Apps Script HTML Service |
-| Auth | Google Identity Services (GIS) JWT |
-| File Storage | Google Drive (per-client folders) |
-| Email | MailApp (with quota management) |
-| Scheduled Jobs | Apps Script Time-based Triggers |
+|---|---|
+| Backend | Google Apps Script (V8 runtime), 19 `.gs` files |
+| Frontend | Apps Script HTML Service, 23 `.html` files |
+| Database | Google Sheets, 17 sheets in one spreadsheet |
+| Auth | Apps Script `USER_ACCESSING` mode — Google handles OAuth before `doGet()` runs |
+| Email | `MailApp` (100/day on personal Gmail, 1,500/day on Workspace) |
+| Storage | Google Drive (client folders) |
+| Deployment | `clasp` for local development → push to Apps Script |
 
 ---
 
@@ -22,66 +72,96 @@ An internal work management platform built on Google Apps Script and Google Shee
 
 ```
 cwms/
-├── src/                    # All Apps Script .gs files and HTML templates
-│   ├── Code.gs             # Web app entry point (doGet)
-│   ├── Config.gs           # Constants, sheet names, role codes
-│   ├── Utils.gs            # ID generation, validators, date helpers
-│   ├── Seed.gs             # Phase 0 seed data (departments, config defaults)
-│   └── ...                 # Added phase by phase
+├── src/                        — all Apps Script files and HTML pages
+│   ├── Code.gs                 — web app entry point (doGet, page routing)
+│   ├── Config.gs               — all constants (sheet names, roles, statuses)
+│   ├── Utils.gs                — shared helpers (ID generation, date utils, response envelopes)
+│   ├── Seed.gs                 — seeds departments and config defaults
+│   ├── Setup.gs                — creates all 17 sheets with headers
+│   ├── Auth.gs                 — session management, RBAC permission matrix
+│   ├── Employees.gs            — employee CRUD
+│   ├── Clients.gs              — client CRUD, Drive folder creation
+│   ├── Projects.gs             — project CRUD
+│   ├── Tasks.gs                — full task lifecycle
+│   ├── TaskUpdates.gs          — daily task update log
+│   ├── Reports.gs              — daily report submission
+│   ├── Tickets.gs              — issue ticket lifecycle
+│   ├── Approvals.gs            — approval workflow + audit log
+│   ├── CDR.gs                  — cross-department requests
+│   ├── Sprints.gs              — weekly sprint planning
+│   ├── Cache.gs                — cache sheet helpers
+│   ├── Dashboard.gs            — dashboard data aggregation
+│   ├── Notifications.gs        — email queue and dispatch
+│   ├── Triggers.gs             — all 6 time-based trigger functions
+│   └── [23 .html files]        — one per page/module
 ├── setup/
-│   ├── 00-dev-environment.md   # One-time dev environment setup guide
-│   ├── 01-sheet-headers.md     # Headers for all 17 Sheets tabs
-│   └── 02-script-properties.md # Script Properties reference
-├── .kiro/steering/         # Architecture and planning documents
-├── .clasp.json             # clasp config (scriptId + rootDir)
-├── appsscript.json         # Apps Script manifest
-├── package.json            # npm scripts for clasp
-└── README.md               # This file
+│   ├── 00-dev-environment.md   — dev setup guide
+│   ├── 01-sheet-headers.md     — sheet column headers reference
+│   ├── 02-script-properties.md — script properties reference
+│   └── 03-deployment-guide.md  — full deployment + testing checklist
+├── .clasp.json                 — clasp config (scriptId, rootDir)
+├── appsscript.json             — Apps Script manifest (timezone, runtime)
+├── package.json                — npm scripts for clasp
+└── README.md
 ```
 
----
-
-## Setup
-
-See [`setup/00-dev-environment.md`](setup/00-dev-environment.md) for the full step-by-step guide.
-
-Short version:
-1. `npm install -g @google/clasp` then `clasp login`
-2. `clasp create --type standalone --title "CWMS"` — copy the scriptId into `.clasp.json`
-3. Set `SPREADSHEET_ID` Script Property in the Apps Script project
-4. Create 17 sheet tabs per `setup/01-sheet-headers.md`
-5. `npm run push` to upload code
-6. Run `runPhase0Setup()` from Apps Script editor to seed data
+> **Note:** `appsscript.json` in the root is not used. Only `src/appsscript.json` is pushed by clasp.
 
 ---
 
-## Development Workflow
+## Dev Workflow
+
+**Install and authenticate:**
 
 ```bash
-npm run push    # Push local src/ changes to Apps Script
-npm run pull    # Pull latest from Apps Script
-npm run logs    # View execution logs
+npm install      # install clasp locally
+clasp login      # authenticate with Google
 ```
+
+**Day-to-day:**
+
+```bash
+npm run push     # push src/ to Apps Script
+npm run pull     # pull from Apps Script
+npm run deploy   # create a new deployment version
+```
+
+---
+
+## One-Time Setup
+
+Run these from the Apps Script editor after the first `push`:
+
+1. Run `runFullSetup()` — creates all 17 sheets, seeds departments and config defaults.
+2. Run `seedFirstEmployee()` — creates `EMP-001` as the first `MGMT` user.
+3. In the **Config** sheet, set `DEFAULT_MGMT_OVERSIGHT_EMP_ID = EMP-001`.
+4. Run `setupTriggers()` — registers all 6 time-based triggers.
+5. Deploy as Web App:
+   - **Execute as:** User accessing the web app
+   - **Access:** Anyone with a Google account
 
 ---
 
 ## Build Status
 
-| Phase | Name | Status |
-|-------|------|--------|
-| 0 | Foundation & Infrastructure | 🔄 In Progress |
-| 1 | Authentication & Sessions | 🔲 Not Started |
-| 2 | Employee & Department Management | 🔲 Not Started |
-| 3 | Client & Project Management | 🔲 Not Started |
-| 4 | Task Management | 🔲 Not Started |
-| 5–12 | ... | 🔲 Not Started |
+| Phase | Description | Status |
+|---|---|---|
+| 1 | Infrastructure — sheets, config, seed data, triggers | ✅ Complete |
+| 2 | Authentication and RBAC | ✅ Complete |
+| 3 | Employee management | ✅ Complete |
+| 4 | Client and project management | ✅ Complete |
+| 5 | Task management and daily reporting | ✅ Complete |
+| 6 | Issue tickets | ✅ Complete |
+| 7 | Approval workflows | ✅ Complete |
+| 8 | Cross-department requests (CDR) | ✅ Complete |
+| 9 | Sprint planning | ✅ Complete |
+| 10 | Dashboards | ✅ Complete |
+| 11 | Notifications and email | ✅ Complete |
+| 12 | Automation and scheduled triggers | ✅ Complete |
 
 ---
 
-## Key Reference Values
+## Notes
 
-| Item | Value |
-|------|-------|
-| System Gmail | radhvi.in@gmail.com |
-| Dev Spreadsheet | [Open](https://docs.google.com/spreadsheets/d/1Snd5dA4EXaaiMRAwpmpHBnx57V39XEiXiobIClHJ5Bo/edit) |
-| OAuth Client ID | `7624272042-t5b6nu9pesu3hur8b60g802rg028gjbk.apps.googleusercontent.com` |
+- `.clasp.json` is committed intentionally — single developer project, `scriptId` is needed for `clasp push/pull`.
+- `.kiro/` and `tasks.json` are excluded via `.gitignore` (IDE internals, not project files).
