@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWMS — Employee Management</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:    #1a73e8;
+      --danger:     #d93025;
+      --warning:    #f9ab00;
+      --success:    #188038;
+      --neutral:    #5f6368;
+      --bg:         #f8f9fa;
+      --border:     #dadce0;
+      --text:       #202124;
+      --text-light: #5f6368;
+    }
+
+    body {
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ---- Layout ---- */
+    .page { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+    /* ---- Page header ---- */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .page-title { font-size: 20px; font-weight: 500; }
+
+    /* ---- Buttons ---- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 500;
+      transition: background .15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1557b0; }
+    .btn-secondary { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--bg); }
+    .btn-danger { background: #fff; color: var(--danger); border: 1px solid var(--border); }
+    .btn-danger:hover { background: #fce8e6; }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ---- Filters ---- */
+    .filters {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .filter-select, .filter-input {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      min-width: 160px;
+    }
+    .filter-input { min-width: 220px; }
+
+    /* ---- Table ---- */
+    .table-wrap {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--bg); }
+    th {
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--text-light);
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f1f3f4; }
+
+    /* ---- Status badges ---- */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge-active   { background: #e6f4ea; color: var(--success); }
+    .badge-inactive { background: #fce8e6; color: var(--danger); }
+    .badge-on-leave { background: #fef7e0; color: var(--warning); }
+    .badge-mgmt     { background: #e8f0fe; color: var(--primary); }
+    .badge-depthead { background: #e6f4ea; color: var(--success); }
+    .badge-employee { background: #f1f3f4; color: var(--neutral); }
+
+    /* ---- Empty state ---- */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-light);
+    }
+    .empty-state .icon { font-size: 32px; margin-bottom: 12px; }
+
+    /* ---- Loading ---- */
+    .loading {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-light);
+    }
+
+    /* ---- Toast ---- */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #202124;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      z-index: 9999;
+      transition: transform .2s ease;
+      max-width: 400px;
+      text-align: center;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.error { background: var(--danger); }
+
+    /* ---- Modal ---- */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.4);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 8px;
+      padding: 32px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,.15);
+    }
+    .modal-title { font-size: 18px; font-weight: 500; margin-bottom: 24px; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    /* ---- Form ---- */
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-light);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .form-label .required { color: var(--danger); }
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color .15s;
+    }
+    .form-control:focus { outline: none; border-color: var(--primary); }
+    .form-control.error { border-color: var(--danger); }
+    .form-error { color: var(--danger); font-size: 12px; margin-top: 4px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ---- Confirm dialog ---- */
+    .confirm-msg { color: var(--text-light); line-height: 1.6; margin-bottom: 8px; }
+    .confirm-name { font-weight: 600; color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div class="page">
+  <div class="page-header">
+    <h1 class="page-title">Employee Management</h1>
+    <button class="btn btn-primary" onclick="openCreateModal()">+ Add Employee</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <input type="text" class="filter-input" id="searchInput" placeholder="Search by name or email…" oninput="applyFilters()">
+    <select class="filter-select" id="deptFilter" onchange="applyFilters()">
+      <option value="">All Departments</option>
+    </select>
+    <select class="filter-select" id="statusFilter" onchange="applyFilters()">
+      <option value="">All Statuses</option>
+      <option value="Active">Active</option>
+      <option value="Inactive">Inactive</option>
+      <option value="On Leave">On Leave</option>
+    </select>
+    <select class="filter-select" id="roleFilter" onchange="applyFilters()">
+      <option value="">All Roles</option>
+      <option value="MGMT">Management</option>
+      <option value="DEPT_HEAD">Department Head</option>
+      <option value="EMPLOYEE">Employee</option>
+    </select>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div id="tableBody">
+      <div class="loading">Loading employees…</div>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Modal -->
+<div class="modal-overlay" id="empModal">
+  <div class="modal">
+    <h2 class="modal-title" id="modalTitle">Add Employee</h2>
+    <form id="empForm" onsubmit="submitEmployee(event)">
+      <input type="hidden" id="editEmpId">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="f_full_name">Full Name <span class="required">*</span></label>
+          <input class="form-control" id="f_full_name" name="full_name" type="text" autocomplete="off">
+          <div class="form-error" id="err_full_name"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f_google_email">Google Email <span class="required">*</span></label>
+          <input class="form-control" id="f_google_email" name="google_email" type="email" autocomplete="off">
+          <div class="form-error" id="err_google_email"></div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="f_dept_id">Department <span class="required">*</span></label>
+          <select class="form-control" id="f_dept_id" name="dept_id"></select>
+          <div class="form-error" id="err_dept_id"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f_designation">Designation <span class="required">*</span></label>
+          <input class="form-control" id="f_designation" name="designation" type="text" autocomplete="off">
+          <div class="form-error" id="err_designation"></div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="f_role_code">Role <span class="required">*</span></label>
+          <select class="form-control" id="f_role_code" name="role_code">
+            <option value="">Select role…</option>
+            <option value="EMPLOYEE">Employee</option>
+            <option value="DEPT_HEAD">Department Head</option>
+            <option value="MGMT">Management</option>
+          </select>
+          <div class="form-error" id="err_role_code"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f_date_joined">Date Joined <span class="required">*</span></label>
+          <input class="form-control" id="f_date_joined" name="date_joined" type="date">
+          <div class="form-error" id="err_date_joined"></div>
+        </div>
+      </div>
+
+      <div class="form-group" id="statusGroup" style="display:none">
+        <label class="form-label" for="f_employment_status">Status</label>
+        <select class="form-control" id="f_employment_status" name="employment_status">
+          <option value="Active">Active</option>
+          <option value="On Leave">On Leave</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f_notes">Notes</label>
+        <input class="form-control" id="f_notes" name="notes" type="text" autocomplete="off">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Save Employee</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Deactivate Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal" style="max-width:420px">
+    <h2 class="modal-title">Deactivate Employee</h2>
+    <p class="confirm-msg">Are you sure you want to deactivate <span class="confirm-name" id="confirmName"></span>?</p>
+    <p class="confirm-msg" style="font-size:13px;margin-top:8px">They will be signed out on their next access and will not be able to log in.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirmBtn" onclick="confirmDeactivate()">Deactivate</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  /* ======================================================================
+   * State
+   * ==================================================================== */
+  const SESSION  = sessionStorage.getItem('cwms_session');
+  let allEmployees = [];
+  let departments  = [];
+  let deactivateTarget = null;
+
+  const ROLE_LABELS   = { MGMT: 'Management', DEPT_HEAD: 'Dept Head', EMPLOYEE: 'Employee' };
+  const STATUS_BADGES = { Active: 'badge-active', Inactive: 'badge-inactive', 'On Leave': 'badge-on-leave' };
+  const ROLE_BADGES   = { MGMT: 'badge-mgmt', DEPT_HEAD: 'badge-depthead', EMPLOYEE: 'badge-employee' };
+
+  /* ======================================================================
+   * Bootstrap
+   * ==================================================================== */
+  document.addEventListener('DOMContentLoaded', function() {
+    loadDepartments();
+    loadEmployees();
+  });
+
+  /* ======================================================================
+   * Server call helper
+   * ==================================================================== */
+  function callServer(fn, ...args) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(r => { if (r.success) resolve(r.data); else reject(r); })
+        .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
+        [fn](...args);
+    });
+  }
+
+  /* ======================================================================
+   * Load departments
+   * ==================================================================== */
+  function loadDepartments() {
+    callServer('getAllDepartments', SESSION)
+      .then(depts => {
+        departments = depts;
+        populateDeptDropdowns(depts);
+      })
+      .catch(err => showToast(err.message || 'Failed to load departments.', true));
+  }
+
+  function populateDeptDropdowns(depts) {
+    // Filter bar
+    const filterSel = document.getElementById('deptFilter');
+    depts.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.dept_id;
+      opt.textContent = d.dept_name;
+      filterSel.appendChild(opt);
+    });
+
+    // Form dropdown
+    const formSel = document.getElementById('f_dept_id');
+    formSel.innerHTML = '<option value="">Select department…</option>';
+    depts.forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.dept_id;
+      opt.textContent = d.dept_name;
+      formSel.appendChild(opt);
+    });
+  }
+
+  /* ======================================================================
+   * Load employees
+   * ==================================================================== */
+  function loadEmployees() {
+    document.getElementById('tableBody').innerHTML = '<div class="loading">Loading employees…</div>';
+    callServer('getAllEmployees', SESSION)
+      .then(emps => {
+        allEmployees = emps;
+        renderTable(emps);
+      })
+      .catch(err => {
+        showToast(err.message || 'Failed to load employees.', true);
+        document.getElementById('tableBody').innerHTML =
+          '<div class="empty-state"><div class="icon">⚠️</div><p>Failed to load employees.</p></div>';
+      });
+  }
+
+  /* ======================================================================
+   * Render table
+   * ==================================================================== */
+  function renderTable(employees) {
+    if (!employees.length) {
+      document.getElementById('tableBody').innerHTML =
+        '<div class="empty-state"><div class="icon">👥</div><p>No employees found.</p></div>';
+      return;
+    }
+
+    const rows = employees.map(emp => {
+      const statusBadge = STATUS_BADGES[emp.employment_status] || 'badge-employee';
+      const roleBadge   = ROLE_BADGES[emp.role_code] || 'badge-employee';
+      const deptName    = emp.dept_name || emp.dept_id;
+      const isActive    = emp.employment_status === 'Active';
+      return `
+        <tr>
+          <td>
+            <div style="font-weight:500">${escHtml(emp.full_name)}</div>
+            <div style="font-size:12px;color:var(--text-light)">${escHtml(emp.emp_id)}</div>
+          </td>
+          <td style="color:var(--text-light)">${escHtml(emp.google_email)}</td>
+          <td>${escHtml(deptName)}</td>
+          <td>${escHtml(emp.designation)}</td>
+          <td><span class="badge ${roleBadge}">${ROLE_LABELS[emp.role_code] || emp.role_code}</span></td>
+          <td><span class="badge ${statusBadge}">${escHtml(emp.employment_status)}</span></td>
+          <td>${escHtml(String(emp.date_joined || '').slice(0, 10))}</td>
+          <td>
+            <button class="btn btn-secondary btn-sm" onclick="openEditModal(${JSON.stringify(emp).split('"').join('&quot;')})">Edit</button>
+            ${isActive ? `<button class="btn btn-danger btn-sm" style="margin-left:6px" onclick="openConfirm('${emp.emp_id}','${escHtml(emp.full_name)}')">Deactivate</button>` : ''}
+          </td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('tableBody').innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Name / ID</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+
+  /* ======================================================================
+   * Filters
+   * ==================================================================== */
+  function applyFilters() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const dept   = document.getElementById('deptFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const role   = document.getElementById('roleFilter').value;
+
+    const filtered = allEmployees.filter(emp => {
+      const matchSearch = !search ||
+        emp.full_name.toLowerCase().includes(search) ||
+        emp.google_email.toLowerCase().includes(search);
+      const matchDept   = !dept   || emp.dept_id === dept;
+      const matchStatus = !status || emp.employment_status === status;
+      const matchRole   = !role   || emp.role_code === role;
+      return matchSearch && matchDept && matchStatus && matchRole;
+    });
+
+    renderTable(filtered);
+  }
+
+  /* ======================================================================
+   * Create / Edit modal
+   * ==================================================================== */
+  function openCreateModal() {
+    document.getElementById('modalTitle').textContent   = 'Add Employee';
+    document.getElementById('submitBtn').textContent    = 'Save Employee';
+    document.getElementById('editEmpId').value          = '';
+    document.getElementById('statusGroup').style.display = 'none';
+    document.getElementById('empForm').reset();
+    clearFormErrors();
+
+    // Default date to today
+    document.getElementById('f_date_joined').value = new Date().toISOString().slice(0, 10);
+
+    document.getElementById('empModal').classList.add('open');
+  }
+
+  function openEditModal(empJson) {
+    const emp = typeof empJson === 'string' ? JSON.parse(empJson) : empJson;
+
+    document.getElementById('modalTitle').textContent   = 'Edit Employee';
+    document.getElementById('submitBtn').textContent    = 'Save Changes';
+    document.getElementById('editEmpId').value          = emp.emp_id;
+    document.getElementById('statusGroup').style.display = 'block';
+    clearFormErrors();
+
+    document.getElementById('f_full_name').value          = emp.full_name || '';
+    document.getElementById('f_google_email').value       = emp.google_email || '';
+    document.getElementById('f_dept_id').value            = emp.dept_id || '';
+    document.getElementById('f_designation').value        = emp.designation || '';
+    document.getElementById('f_role_code').value          = emp.role_code || '';
+    document.getElementById('f_date_joined').value        = String(emp.date_joined || '').slice(0, 10);
+    document.getElementById('f_employment_status').value  = emp.employment_status || 'Active';
+    document.getElementById('f_notes').value              = emp.notes || '';
+
+    document.getElementById('empModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('empModal').classList.remove('open');
+  }
+
+  /* ======================================================================
+   * Submit employee (create or update)
+   * ==================================================================== */
+  function submitEmployee(e) {
+    e.preventDefault();
+    clearFormErrors();
+
+    const empId = document.getElementById('editEmpId').value;
+    const isEdit = !!empId;
+
+    const payload = {
+      full_name:         document.getElementById('f_full_name').value.trim(),
+      google_email:      document.getElementById('f_google_email').value.trim(),
+      dept_id:           document.getElementById('f_dept_id').value,
+      designation:       document.getElementById('f_designation').value.trim(),
+      role_code:         document.getElementById('f_role_code').value,
+      date_joined:       document.getElementById('f_date_joined').value,
+      notes:             document.getElementById('f_notes').value.trim()
+    };
+
+    if (isEdit) {
+      payload.employment_status = document.getElementById('f_employment_status').value;
+    }
+
+    // Client-side required check
+    const required = ['full_name', 'google_email', 'dept_id', 'designation', 'role_code', 'date_joined'];
+    let hasError = false;
+    required.forEach(f => {
+      if (!payload[f]) {
+        document.getElementById('err_' + f).textContent = 'This field is required.';
+        document.getElementById('f_' + f).classList.add('error');
+        hasError = true;
+      }
+    });
+    if (hasError) return;
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    const promise = isEdit
+      ? callServer('updateEmployee', SESSION, empId, payload)
+      : callServer('createEmployee', SESSION, payload);
+
+    promise
+      .then(data => {
+        closeModal();
+        showToast(data.message || 'Saved.');
+        loadEmployees();
+      })
+      .catch(err => {
+        if (err.fields) {
+          err.fields.forEach(f => {
+            const errEl = document.getElementById('err_' + f);
+            const ctrlEl = document.getElementById('f_' + f);
+            if (errEl) errEl.textContent = 'Required.';
+            if (ctrlEl) ctrlEl.classList.add('error');
+          });
+        }
+        showToast(err.message || 'Save failed.', true);
+      })
+      .finally(() => {
+        btn.disabled = false;
+        btn.textContent = isEdit ? 'Save Changes' : 'Save Employee';
+      });
+  }
+
+  /* ======================================================================
+   * Deactivate confirm
+   * ==================================================================== */
+  function openConfirm(empId, name) {
+    deactivateTarget = empId;
+    document.getElementById('confirmName').textContent = name;
+    document.getElementById('confirmModal').classList.add('open');
+  }
+
+  function closeConfirm() {
+    deactivateTarget = null;
+    document.getElementById('confirmModal').classList.remove('open');
+  }
+
+  function confirmDeactivate() {
+    if (!deactivateTarget) return;
+    const btn = document.getElementById('confirmBtn');
+    btn.disabled = true;
+    btn.textContent = 'Deactivating…';
+
+    callServer('deactivateEmployee', SESSION, deactivateTarget)
+      .then(data => {
+        closeConfirm();
+        showToast(data.message || 'Employee deactivated.');
+        loadEmployees();
+      })
+      .catch(err => {
+        showToast(err.message || 'Deactivation failed.', true);
+      })
+      .finally(() => {
+        btn.disabled = false;
+        btn.textContent = 'Deactivate';
+      });
+  }
+
+  /* ======================================================================
+   * Helpers
+   * ==================================================================== */
+  function clearFormErrors() {
+    document.querySelectorAll('.form-error').forEach(el => el.textContent = '');
+    document.querySelectorAll('.form-control.error').forEach(el => el.classList.remove('error'));
+  }
+
+  let toastTimer;
+  function showToast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = isError ? 'error show' : 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.className = '', 3500);
+  }
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWMS — Access Denied</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --danger:     #d93025;
+      --neutral:    #5f6368;
+      --bg:         #f8f9fa;
+      --surface:    #ffffff;
+      --border:     #dadce0;
+      --text:       #202124;
+      --text-light: #5f6368;
+    }
+
+    body {
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    }
+
+    .icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #fce8e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+    }
+
+    .icon svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--danger);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 14px;
+      color: var(--text-light);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .email-box {
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--text);
+      margin: 16px 0 24px;
+      word-break: break-all;
+    }
+
+    .btn-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 14px;
+      color: #1a73e8;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    .footer {
+      font-size: 12px;
+      color: var(--text-light);
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="icon">
+    <!-- Lock icon -->
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+    </svg>
+  </div>
+
+  <h1>Access Denied</h1>
+  <p>The Google account you signed in with is not registered in CWMS.</p>
+
+  <div class="email-box" id="emailDisplay">—</div>
+
+  <p>To request access, ask your CWMS administrator to add your account.</p>
+
+  <button class="btn-link" onclick="tryDifferentAccount()">Try a different account</button>
+
+  <hr>
+  <p class="footer">CWMS — Company Work Management System</p>
+</div>
+
+<script>
+  // Display the email that was used (stored briefly in sessionStorage during the login attempt)
+  (function() {
+    const email = sessionStorage.getItem('cwms_denied_email');
+    if (email) {
+      document.getElementById('emailDisplay').textContent = email;
+      sessionStorage.removeItem('cwms_denied_email');
+    }
+  })();
+
+  function tryDifferentAccount() {
+    // Clear any stale session data and return to the login page
+    sessionStorage.removeItem('cwms_session');
+    sessionStorage.removeItem('cwms_employee');
+    // Reload the page — doGet() will serve a fresh login.html with a new nonce
+    window.location.reload();
+  }
+</script>
+
+</body>
+</html>

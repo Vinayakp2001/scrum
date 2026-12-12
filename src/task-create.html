@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Task</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--warning:#f9ab00;--success:#188038;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:24px}
+
+.form-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:24px;max-width:720px}
+.section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+label .req{color:var(--danger)}
+input,select,textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+textarea{resize:vertical;min-height:70px}
+.hint{font-size:11px;color:var(--text-light);margin-top:2px}
+
+.approval-preview{display:inline-flex;align-items:center;gap:6px;margin-top:4px}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500}
+.badge-none{background:#f1f3f4;color:var(--text-light)}
+.badge-dept{background:#e8f0fe;color:#1a73e8}
+.badge-mgmt{background:#fce8b2;color:#7a4800}
+
+.form-actions{display:flex;gap:10px;align-items:center;padding-top:16px;border-top:1px solid var(--border)}
+.btn{padding:8px 20px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.btn-primary:disabled{background:#a8c7fa;border-color:#a8c7fa;cursor:default}
+.error-msg{color:var(--danger);font-size:12px;margin-left:auto}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:slideIn .2s ease}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.pending-reason-block{display:none}
+</style>
+</head>
+<body>
+
+<h1>Create Task</h1>
+<p class="subtitle">All four accountability fields are required before a task can be saved.</p>
+
+<div class="form-card">
+  <!-- Basic Info -->
+  <div class="section-title">Task Details</div>
+  <div class="form-grid">
+    <div class="form-group full">
+      <label>Title <span class="req">*</span></label>
+      <input id="f_title" type="text" placeholder="Short, descriptive task title">
+    </div>
+    <div class="form-group full">
+      <label>Description</label>
+      <textarea id="f_description" placeholder="Detailed description of the work required…"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Task Type <span class="req">*</span></label>
+      <select id="f_task_type" onchange="onTaskTypeChange()">
+        <option value="">— Select —</option>
+        <option value="Client">Client</option>
+        <option value="Internal">Internal</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Priority <span class="req">*</span></label>
+      <select id="f_priority" onchange="updateApprovalPreview()">
+        <option value="">— Select —</option>
+        <option value="Critical">Critical</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+    </div>
+    <div class="form-group" id="cliGroup">
+      <label>Client</label>
+      <select id="f_cli_id" onchange="loadProjectsForClient()">
+        <option value="">— None / Internal —</option>
+      </select>
+    </div>
+    <div class="form-group" id="prjGroup">
+      <label>Project</label>
+      <select id="f_prj_id">
+        <option value="">— None —</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Start Date <span class="req">*</span></label>
+      <input id="f_start_date" type="date">
+    </div>
+    <div class="form-group">
+      <label>Deadline <span class="req">*</span></label>
+      <input id="f_deadline" type="date">
+    </div>
+  </div>
+
+  <!-- Accountability -->
+  <div class="section-title">Accountability</div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Assigned To <span class="req">*</span></label>
+      <select id="f_assigned_emp_id">
+        <option value="">Loading…</option>
+      </select>
+      <span class="hint" id="assignHint"></span>
+    </div>
+    <div class="form-group">
+      <label>Responsible Department <span class="req">*</span></label>
+      <select id="f_responsible_dept_id">
+        <option value="">Loading…</option>
+      </select>
+    </div>
+    <div class="form-group full">
+      <label>Management Oversight <span class="req">*</span></label>
+      <select id="f_mgmt_oversight_emp_id">
+        <option value="">Auto-fill from config</option>
+      </select>
+      <span class="hint">Auto-filled from DEFAULT_MGMT_OVERSIGHT_EMP_ID. MGMT can override.</span>
+    </div>
+  </div>
+
+  <!-- Approval -->
+  <div class="section-title">Approval</div>
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Approval Tier</label>
+      <select id="f_approval_tier" onchange="updateApprovalPreview()">
+        <option value="">Auto-suggest</option>
+        <option value="None">None</option>
+        <option value="Department">Department</option>
+        <option value="Management">Management</option>
+      </select>
+      <div class="approval-preview">
+        <span style="font-size:12px;color:var(--text-light)">Suggested:</span>
+        <span class="badge badge-none" id="approvalPreview">—</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Dependencies (comma-separated TSK-IDs)</label>
+      <input id="f_dependencies" type="text" placeholder="TSK-0001, TSK-0002">
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" id="createBtn" onclick="submitTask()">Create Task</button>
+    <button class="btn" onclick="resetForm()">Reset</button>
+    <span class="error-msg" id="formError"></span>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+const ROLE     = EMPLOYEE.role_code || '';
+
+let allEmployees   = [];
+let mgmtEmployees  = [];
+let allDepts       = [];
+
+// --- Boot ---
+loadFormData();
+
+function loadFormData() {
+  // Load employees list (scope depends on role)
+  if (ROLE === 'MGMT') {
+    google.script.run
+      .withSuccessHandler(res => { if (res.success) { allEmployees = res.data; populateEmployeeSelect(); } })
+      .getAllEmployees(SESSION_TOKEN);
+  } else {
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res.success) {
+          allEmployees = res.data;
+          if (ROLE === 'EMPLOYEE') {
+            // Self-only: pre-select self
+            allEmployees = allEmployees.filter(e => e.emp_id === EMPLOYEE.emp_id);
+          }
+          populateEmployeeSelect();
+        }
+      })
+      .getEmployeesByDept(SESSION_TOKEN, EMPLOYEE.dept_id);
+  }
+
+  // Load depts
+  google.script.run
+    .withSuccessHandler(res => { if (res.success) { allDepts = res.data; populateDeptSelect(); } })
+    .getAllDepartments(SESSION_TOKEN);
+
+  // Load mgmt employees for oversight dropdown
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res.success) {
+        mgmtEmployees = res.data.filter(e => e.role_code === 'MGMT');
+        populateMgmtSelect();
+      }
+    })
+    .getAllEmployees(SESSION_TOKEN);
+
+  // Load clients
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res.success) {
+        const sel = document.getElementById('f_cli_id');
+        sel.innerHTML = '<option value="">— None / Internal —</option>' +
+          res.data.map(c => `<option value="${esc(c.cli_id)}">${esc(c.cli_id)} — ${esc(c.client_name)}</option>`).join('');
+      }
+    })
+    .getAllClients(SESSION_TOKEN);
+
+  // Set today as start_date default
+  document.getElementById('f_start_date').value = new Date().toISOString().slice(0,10);
+}
+
+function populateEmployeeSelect() {
+  const sel = document.getElementById('f_assigned_emp_id');
+  sel.innerHTML = allEmployees
+    .filter(e => e.employment_status === 'Active')
+    .map(e => `<option value="${esc(e.emp_id)}">${esc(e.full_name)} (${esc(e.emp_id)})</option>`)
+    .join('');
+  // Pre-select self for EMPLOYEE
+  if (ROLE === 'EMPLOYEE') sel.value = EMPLOYEE.emp_id;
+}
+
+function populateDeptSelect() {
+  const sel = document.getElementById('f_responsible_dept_id');
+  sel.innerHTML = allDepts.map(d =>
+    `<option value="${esc(d.dept_id)}">${esc(d.dept_id)} — ${esc(d.dept_name)}</option>`
+  ).join('');
+  // Pre-select own dept
+  if (EMPLOYEE.dept_id) sel.value = EMPLOYEE.dept_id;
+}
+
+function populateMgmtSelect() {
+  const sel = document.getElementById('f_mgmt_oversight_emp_id');
+  sel.innerHTML = '<option value="">Auto-fill from config</option>' +
+    mgmtEmployees.map(e =>
+      `<option value="${esc(e.emp_id)}">${esc(e.full_name)} (${esc(e.emp_id)})</option>`
+    ).join('');
+  // Lock for non-MGMT
+  if (ROLE !== 'MGMT') {
+    sel.disabled = true;
+  }
+}
+
+function onTaskTypeChange() {
+  updateApprovalPreview();
+}
+
+function updateApprovalPreview() {
+  const type     = document.getElementById('f_task_type').value;
+  const priority = document.getElementById('f_priority').value;
+  const badge    = document.getElementById('approvalPreview');
+  if (!type || !priority) {
+    badge.textContent = '—';
+    badge.className   = 'badge badge-none';
+    return;
+  }
+
+  // Client-side approximation of the approval tier rule engine
+  const tierMap = {
+    'Client:Critical': 'Management', 'Client:High': 'Management',
+    'Client:Medium': 'Department',   'Client:Low': 'Department',
+    'Internal:Critical': 'Department','Internal:High': 'Department',
+    'Internal:Medium': 'None',        'Internal:Low': 'None'
+  };
+  const tier = tierMap[type + ':' + priority] || 'None';
+  badge.textContent = tier;
+  badge.className   = 'badge badge-' + tier.toLowerCase().replace(' ', '');
+}
+
+function loadProjectsForClient() {
+  const cliId = document.getElementById('f_cli_id').value;
+  const prjSel = document.getElementById('f_prj_id');
+  prjSel.innerHTML = '<option value="">— None —</option>';
+  if (!cliId) return;
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res.success) {
+        prjSel.innerHTML = '<option value="">— None —</option>' +
+          res.data.map(p => `<option value="${esc(p.prj_id)}">${esc(p.prj_id)} — ${esc(p.project_name)}</option>`).join('');
+      }
+    })
+    .getProjectsByClient(SESSION_TOKEN, cliId);
+}
+
+function submitTask() {
+  const title      = document.getElementById('f_title').value.trim();
+  const taskType   = document.getElementById('f_task_type').value;
+  const priority   = document.getElementById('f_priority').value;
+  const assignedId = document.getElementById('f_assigned_emp_id').value;
+  const deptId     = document.getElementById('f_responsible_dept_id').value;
+  const startDate  = document.getElementById('f_start_date').value;
+  const deadline   = document.getElementById('f_deadline').value;
+
+  if (!title || !taskType || !priority || !assignedId || !deptId || !startDate || !deadline) {
+    setError('Please fill in all required fields (marked with *).');
+    return;
+  }
+
+  const cliId = document.getElementById('f_cli_id').value;
+  if (taskType === 'Client' && !cliId) {
+    setError('Client is required for Client-type tasks.');
+    return;
+  }
+
+  clearError();
+  const btn = document.getElementById('createBtn');
+  btn.disabled    = true;
+  btn.textContent = 'Creating…';
+
+  const data = {
+    title,
+    description:            document.getElementById('f_description').value.trim(),
+    task_type:              taskType,
+    cli_id:                 cliId,
+    prj_id:                 document.getElementById('f_prj_id').value,
+    assigned_emp_id:        assignedId,
+    responsible_dept_id:    deptId,
+    mgmt_oversight_emp_id:  document.getElementById('f_mgmt_oversight_emp_id').value,
+    priority,
+    start_date:             startDate,
+    deadline,
+    approval_tier:          document.getElementById('f_approval_tier').value || undefined,
+    dependencies:           document.getElementById('f_dependencies').value.trim()
+  };
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled    = false;
+      btn.textContent = 'Create Task';
+      if (!res.success) { setError(res.message || 'Create failed.'); return; }
+      showToast('Task ' + res.data.tsk_id + ' created!', 'success');
+      resetForm();
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled    = false;
+      btn.textContent = 'Create Task';
+      setError('Error: ' + (err.message || err));
+    })
+    .createTask(SESSION_TOKEN, data);
+}
+
+function resetForm() {
+  ['f_title','f_description','f_dependencies'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f_task_type').value      = '';
+  document.getElementById('f_priority').value       = '';
+  document.getElementById('f_cli_id').value         = '';
+  document.getElementById('f_prj_id').innerHTML     = '<option value="">— None —</option>';
+  document.getElementById('f_start_date').value     = new Date().toISOString().slice(0,10);
+  document.getElementById('f_deadline').value       = '';
+  document.getElementById('f_approval_tier').value  = '';
+  updateApprovalPreview();
+  if (EMPLOYEE.dept_id) document.getElementById('f_responsible_dept_id').value = EMPLOYEE.dept_id;
+  if (ROLE === 'EMPLOYEE') document.getElementById('f_assigned_emp_id').value  = EMPLOYEE.emp_id;
+  clearError();
+}
+
+function setError(msg) { document.getElementById('formError').textContent = msg; }
+function clearError()  { document.getElementById('formError').textContent = ''; }
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>

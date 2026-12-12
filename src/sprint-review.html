@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprint Review</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+h2{font-size:15px;font-weight:500;margin-bottom:10px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+/* Toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover:not(:disabled){background:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover:not(:disabled){background:#1557b0}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.sep{flex:1}
+
+/* Stats */
+.stats-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 16px;flex:1;min-width:100px;text-align:center}
+.stat-num{font-size:22px;font-weight:600}
+.stat-label{font-size:11px;color:var(--text-light);margin-top:2px}
+
+/* Card */
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+.card-title{font-size:15px;font-weight:500}
+
+/* Sprint meta */
+.sprint-meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.meta-item label{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em}
+.meta-item p{font-size:14px;font-weight:500;margin-top:2px}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:9px 12px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #f1f3f4;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+.empty-row td{text-align:center;color:var(--text-light);padding:32px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-planning{background:#e8f0fe;color:#1a73e8}
+.b-active{background:#e6f4ea;color:#188038}
+.b-review{background:#fff3e0;color:#e65100}
+.b-completed{background:#f1f3f4;color:#5f6368}
+.b-not-started{background:#f1f3f4;color:#5f6368}
+.b-in-progress{background:#e8f0fe;color:#1a73e8}
+.b-on-hold{background:#fff3e0;color:#e65100}
+.b-blocked{background:#fce8e6;color:#d93025}
+.b-in-review{background:#e8f0fe;color:#1a73e8}
+.b-cancelled{background:#f1f3f4;color:#5f6368}
+.b-cf{background:#fce8e6;color:#d93025;font-size:10px}
+.b-done{background:#e6f4ea;color:#188038}
+.b-critical{background:#fce8e6;color:#d93025}
+.b-high{background:#fff3e0;color:#e65100}
+.b-medium{background:#e8f0fe;color:#1a73e8}
+.b-low{background:#f1f3f4;color:#5f6368}
+
+/* Rate badge */
+.rate-badge{display:inline-block;padding:3px 12px;border-radius:16px;font-size:13px;font-weight:600}
+.rate-high{background:#e6f4ea;color:#188038}
+.rate-mid{background:#fff3e0;color:#e65100}
+.rate-low{background:#fce8e6;color:#d93025}
+
+/* Accordion for history */
+.history-item{border:1px solid var(--border);border-radius:6px;margin-bottom:8px;overflow:hidden}
+.history-header{padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;background:#fff;user-select:none}
+.history-header:hover{background:var(--bg)}
+.history-body{display:none;padding:12px 14px;border-top:1px solid var(--border);background:#fff}
+.history-body.open{display:block}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:460px;max-width:calc(100vw - 32px);box-shadow:0 4px 24px rgba(0,0,0,.18)}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);font-size:16px;font-weight:500}
+.modal-body{padding:20px}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:var(--text-light);margin-bottom:5px}
+.form-group textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;resize:vertical;min-height:100px}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:10px 18px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Loading */
+.loading{text-align:center;padding:32px;color:var(--text-light);font-size:13px}
+.spinner-inline{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<h1>📈 Sprint Review</h1>
+<p class="subtitle" id="deptLabel">Loading...</p>
+
+<!-- Sprint selector toolbar -->
+<div class="toolbar">
+  <label style="font-size:13px;color:var(--text-light)">Sprint:</label>
+  <select id="sprintSelector" style="padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit" onchange="onSprintChange()">
+    <option value="">— Select sprint —</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn" onclick="loadAll()">🔄 Refresh</button>
+</div>
+
+<!-- Sprint summary card -->
+<div id="sprintSummarySection">
+  <div class="loading"><span class="spinner-inline"></span>Loading sprints...</div>
+</div>
+
+<!-- Complete Sprint Modal -->
+<div class="modal-overlay" id="completeModal">
+  <div class="modal">
+    <div class="modal-header">Complete Sprint</div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-light);margin-bottom:14px">Incomplete tasks will be flagged carry-forward for the next sprint.</p>
+      <div class="form-group">
+        <label>Review Notes (required)</label>
+        <textarea id="reviewNotes" placeholder="Summarise what was accomplished and what carries over..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeCompleteModal()">Cancel</button>
+      <button class="btn btn-success" onclick="submitComplete()">Complete Sprint</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sprint history -->
+<div id="historySection"></div>
+
+<script>
+const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
+const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+
+let allSprints    = [];
+let currentSprId  = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('deptLabel').textContent = 'Dept: ' + (EMPLOYEE.dept_id || '') + ' · ' + (EMPLOYEE.full_name || '');
+  loadAll();
+});
+
+function loadAll() {
+  if (EMPLOYEE.role_code === 'MGMT') {
+    google.script.run
+      .withSuccessHandler(sprints => { allSprints = sprints || []; populateSelector(); loadCurrentFromSelector(); renderHistory(); })
+      .withFailureHandler(() => showToast('Failed to load sprints.', 'error'))
+      .getAllSprintsSummary(SESSION_TOKEN);
+  } else {
+    // DEPT_HEAD: get current sprint + history via getCurrentSprint
+    google.script.run
+      .withSuccessHandler(sprint => { renderSprintSummary(sprint); if (sprint) currentSprId = sprint.spr_id; })
+      .withFailureHandler(() => showToast('Failed to load sprint.', 'error'))
+      .getCurrentSprint(SESSION_TOKEN, EMPLOYEE.dept_id);
+  }
+}
+
+function populateSelector() {
+  const sel = document.getElementById('sprintSelector');
+  sel.innerHTML = '<option value="">— Select sprint —</option>';
+  allSprints.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.spr_id;
+    opt.textContent = s.spr_id + ' | ' + s.dept_id + ' | ' + fmtDate(s.week_start_date) + ' (' + s.status + ')';
+    sel.appendChild(opt);
+  });
+  // Auto-select first non-completed sprint
+  const active = allSprints.find(s => s.status !== 'Completed');
+  if (active) { sel.value = active.spr_id; onSprintChange(); }
+}
+
+function loadCurrentFromSelector() {
+  const sprId = document.getElementById('sprintSelector').value;
+  if (!sprId) {
+    document.getElementById('sprintSummarySection').innerHTML =
+      '<div class="loading">Select a sprint above to view details.</div>';
+    return;
+  }
+  const sprint = allSprints.find(s => s.spr_id === sprId);
+  if (sprint) renderSprintSummary(sprint);
+}
+
+function onSprintChange() {
+  const sprId = document.getElementById('sprintSelector').value;
+  currentSprId = sprId;
+  if (!sprId) {
+    document.getElementById('sprintSummarySection').innerHTML =
+      '<div class="loading">Select a sprint to view its details.</div>';
+    return;
+  }
+  const sprint = allSprints.find(s => s.spr_id === sprId);
+  if (sprint) renderSprintSummary(sprint);
+}
+
+function renderSprintSummary(sprint) {
+  const sec = document.getElementById('sprintSummarySection');
+  if (!sprint) {
+    sec.innerHTML = '<div class="card"><p style="color:var(--text-light);font-size:13px">No current sprint found. Create one in Sprint Planner.</p></div>';
+    return;
+  }
+
+  currentSprId = sprint.spr_id;
+  const badgeClass = { Planning:'b-planning', Active:'b-active', Review:'b-review', Completed:'b-completed' }[sprint.status] || 'b-planning';
+  const canComplete = sprint.status === 'Active' || sprint.status === 'Review';
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">${sprint.spr_id}</span>
+        <span class="badge ${badgeClass}">${sprint.status}</span>
+        ${canComplete ? `<button class="btn btn-success btn-sm" onclick="openCompleteModal()">✅ Complete Sprint</button>` : ''}
+      </div>
+      <div class="sprint-meta">
+        <div class="meta-item"><label>Department</label><p>${sprint.dept_id}</p></div>
+        <div class="meta-item"><label>Week</label><p>${fmtDate(sprint.week_start_date)} – ${fmtDate(sprint.week_end_date)}</p></div>
+        <div class="meta-item"><label>Created By</label><p>${sprint.created_by_emp_id}</p></div>
+      </div>
+      <div style="margin-bottom:14px">
+        <label style="font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em">Sprint Targets</label>
+        <p style="margin-top:4px;font-size:13px">${sprint.targets || '—'}</p>
+      </div>
+      ${sprint.review_notes ? `<div style="margin-bottom:14px"><label style="font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:.04em">Review Notes</label><p style="margin-top:4px;font-size:13px">${sprint.review_notes}</p></div>` : ''}
+    </div>
+    <div id="taskAnalysisSection"><div class="loading"><span class="spinner-inline"></span>Loading task analysis...</div></div>`;
+
+  loadSprintTaskAnalysis(sprint.spr_id);
+}
+
+function loadSprintTaskAnalysis(sprId) {
+  google.script.run
+    .withSuccessHandler(tasks => renderTaskAnalysis(tasks))
+    .withFailureHandler(() => {
+      document.getElementById('taskAnalysisSection').innerHTML = '<div class="loading">Failed to load tasks.</div>';
+    })
+    .getSprintTasks(SESSION_TOKEN, sprId);
+}
+
+function renderTaskAnalysis(tasks) {
+  const sec = document.getElementById('taskAnalysisSection');
+  if (!tasks) tasks = [];
+
+  const total     = tasks.length;
+  const completed = tasks.filter(t => t.task_status === 'Completed').length;
+  const cfCount   = tasks.filter(t => t.carry_forward === true || t.carry_forward === 'TRUE').length;
+  const rate      = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const rateClass = rate >= 80 ? 'rate-high' : rate >= 50 ? 'rate-mid' : 'rate-low';
+
+  const rows = tasks.length === 0
+    ? '<tr class="empty-row"><td colspan="5">No tasks committed to this sprint.</td></tr>'
+    : tasks.map(t => {
+        const statusKey = (t.task_status || '').toLowerCase().replace(/ /g,'-');
+        const pClass = { Critical:'b-critical', High:'b-high', Medium:'b-medium', Low:'b-low' }[t.task_priority] || 'b-low';
+        const cfBadge = (t.carry_forward === true || t.carry_forward === 'TRUE') ? '<span class="badge b-cf" style="margin-left:4px">Carry Fwd</span>' : '';
+        const pct = parseInt(t.progress_pct) || 0;
+        return `<tr>
+          <td>${t.tsk_id}</td>
+          <td>${t.task_title || '—'}${cfBadge}</td>
+          <td><span class="badge b-${statusKey}">${t.task_status || '—'}</span></td>
+          <td><span class="badge ${pClass}">${t.task_priority || '—'}</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div style="width:70px;background:var(--border);border-radius:4px;height:6px;overflow:hidden">
+                <div style="width:${pct}%;background:var(--primary);height:100%"></div>
+              </div>
+              <span style="font-size:11px;color:var(--text-light)">${pct}%</span>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+
+  sec.innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-label">Total Committed</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--success)">${completed}</div><div class="stat-label">Completed</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--danger)">${cfCount}</div><div class="stat-label">Carry Forward</div></div>
+      <div class="stat-card"><div class="stat-num"><span class="rate-badge ${rateClass}">${rate}%</span></div><div class="stat-label">Completion Rate</div></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Task ID</th><th>Title</th><th>Status</th><th>Priority</th><th>Progress</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderHistory() {
+  const sec = document.getElementById('historySection');
+  const completed = allSprints.filter(s => s.status === 'Completed');
+  if (completed.length === 0) { sec.innerHTML = ''; return; }
+
+  const items = completed.map(s => `
+    <div class="history-item">
+      <div class="history-header" onclick="toggleHistory(this)">
+        <span style="font-weight:500">${s.spr_id}</span>
+        <span class="badge b-completed">Completed</span>
+        <span style="color:var(--text-light);font-size:12px">${s.dept_id}</span>
+        <span style="color:var(--text-light);font-size:12px">${fmtDate(s.week_start_date)} – ${fmtDate(s.week_end_date)}</span>
+        <span class="sep"></span>
+        <span style="font-size:12px;color:var(--text-light)">▾</span>
+      </div>
+      <div class="history-body">
+        <p style="font-size:13px;margin-bottom:8px"><strong>Targets:</strong> ${s.targets || '—'}</p>
+        <p style="font-size:13px"><strong>Review Notes:</strong> ${s.review_notes || '—'}</p>
+      </div>
+    </div>`).join('');
+
+  sec.innerHTML = `<h2 style="margin-top:8px;margin-bottom:12px">📚 Sprint History (${completed.length})</h2>${items}`;
+}
+
+function toggleHistory(header) {
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+/* ── Complete sprint ── */
+function openCompleteModal()  { document.getElementById('completeModal').classList.add('show'); }
+function closeCompleteModal() { document.getElementById('completeModal').classList.remove('show'); }
+
+function submitComplete() {
+  const notes = document.getElementById('reviewNotes').value.trim();
+  if (!notes) { showToast('Review notes are required.', 'error'); return; }
+  if (!currentSprId) { showToast('No sprint selected.', 'error'); return; }
+
+  google.script.run
+    .withSuccessHandler(res => {
+      if (res.success) {
+        showToast(res.data.message, 'success');
+        closeCompleteModal();
+        document.getElementById('reviewNotes').value = '';
+        loadAll();
+      } else {
+        showToast(res.message, 'error');
+      }
+    })
+    .withFailureHandler(err => showToast(err.message || 'Failed to complete sprint.', 'error'))
+    .completeSprint(SESSION_TOKEN, currentSprId, notes);
+}
+
+/* ── Helpers ── */
+function fmtDate(val) {
+  if (!val) return '—';
+  const d = val instanceof Date ? val : new Date(val);
+  if (isNaN(d)) return String(val).substring(0, 10);
+  return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+}
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + (type || 'success');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+</script>
+</body>
+</html>

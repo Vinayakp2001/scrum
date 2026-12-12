@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CDR Manager</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px}
+.tab{padding:9px 20px;border:none;background:none;font-size:14px;font-family:inherit;cursor:pointer;color:var(--text-light);border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:500}
+.tab .badge-count{display:inline-flex;align-items:center;justify-content:center;background:var(--danger);color:#fff;border-radius:9px;font-size:10px;font-weight:600;min-width:16px;height:16px;padding:0 4px;margin-left:6px}
+
+/* Stats */
+.stats-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 18px;min-width:100px;flex:1;text-align:center}
+.stat-num{font-size:22px;font-weight:600;line-height:1}
+.stat-label{font-size:11px;color:var(--text-light);margin-top:3px}
+.stat-pending .stat-num  {color:var(--warning)}
+.stat-accepted .stat-num {color:var(--success)}
+.stat-rejected .stat-num {color:var(--danger)}
+.stat-cancelled .stat-num{color:var(--text-light)}
+
+/* Toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover:not(:disabled){background:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover:not(:disabled){background:#1557b0}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-danger {background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-warning{background:var(--warning);color:#202124;border-color:var(--warning)}
+.search{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;width:200px}
+.filter-select{padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.sep{flex:1}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+.empty td{text-align:center;color:var(--text-light);padding:40px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.cdr-pending   {background:#fce8b2;color:#7a4800}
+.cdr-accepted  {background:#e6f4ea;color:#137333}
+.cdr-rejected  {background:#fad2cf;color:#a50e0e}
+.cdr-cancelled {background:#f1f3f4;color:var(--text-light)}
+.p-critical{background:#fad2cf;color:#a50e0e}
+.p-high    {background:#fce8b2;color:#7a4800}
+.p-medium  {background:#e8f0fe;color:#1a73e8}
+.p-low     {background:#f1f3f4;color:var(--text-light)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:600px;max-width:95vw;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-header{padding:18px 24px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:15px;font-weight:500;flex:1}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--text-light)}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+textarea,select,input{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+textarea{resize:vertical;min-height:70px}
+textarea:focus,select:focus,input:focus{outline:2px solid var(--primary);border-color:transparent}
+.detail-row{display:flex;gap:8px;margin-bottom:10px}
+.dl{font-size:12px;font-weight:600;color:var(--text-light);min-width:140px;flex-shrink:0}
+.dv{font-size:13px;flex:1;word-break:break-word}
+.section-title{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--text-light);letter-spacing:.04em;margin:16px 0 8px}
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.action-panel{background:#f8f9fa;border:1px solid var(--border);border-radius:6px;padding:16px;margin-top:12px}
+.action-panel .section-title{margin-top:0}
+
+/* Assign employee list */
+.emp-option{padding:8px 12px;border:1px solid var(--border);border-radius:4px;cursor:pointer;margin-bottom:6px;font-size:13px;background:#fff}
+.emp-option:hover{background:var(--bg)}
+.emp-option.selected{border-color:var(--primary);background:#e8f0fe}
+
+/* Alert */
+.alert{padding:11px 14px;border-radius:6px;font-size:13px;margin-bottom:12px}
+.alert-success{background:#e6f4ea;color:#137333}
+.alert-warning{background:#fce8b2;color:#7a4800}
+
+/* Toast / spinner */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-success{background:var(--success)}
+.toast-error  {background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-row td{text-align:center;padding:36px}
+</style>
+</head>
+<body>
+
+<h1>CDR Manager</h1>
+<p class="subtitle">Manage outgoing and incoming cross-department requests.</p>
+
+<!-- Tab switch -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('outgoing', this)">
+    Outgoing <span class="badge-count" id="outCount" style="display:none"></span>
+  </button>
+  <button class="tab" onclick="switchTab('incoming', this)">
+    Incoming <span class="badge-count" id="inCount" style="display:none"></span>
+  </button>
+</div>
+
+<!-- Stats row -->
+<div class="stats-row" id="statsRow">
+  <div class="stat-card stat-pending"  ><div class="stat-num" id="statPending">—</div><div class="stat-label">Pending</div></div>
+  <div class="stat-card stat-accepted" ><div class="stat-num" id="statAccepted">—</div><div class="stat-label">Accepted</div></div>
+  <div class="stat-card stat-rejected" ><div class="stat-num" id="statRejected">—</div><div class="stat-label">Rejected</div></div>
+  <div class="stat-card stat-cancelled"><div class="stat-num" id="statCancelled">—</div><div class="stat-label">Cancelled</div></div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <input type="text" id="searchInput" class="search" placeholder="Search CDR or description…">
+  <select id="statusFilter" class="filter-select">
+    <option value="">All Statuses</option>
+    <option value="Pending Acceptance">Pending</option>
+    <option value="Accepted">Accepted</option>
+    <option value="Rejected">Rejected</option>
+    <option value="Cancelled">Cancelled</option>
+  </select>
+  <select id="priorityFilter" class="filter-select">
+    <option value="">All Priorities</option>
+    <option value="Critical">Critical</option>
+    <option value="High">High</option>
+    <option value="Medium">Medium</option>
+    <option value="Low">Low</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn btn-primary" onclick="goToForm()">+ New CDR</button>
+  <button class="btn" onclick="loadAll()">↻ Refresh</button>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+  <table id="cdrTable">
+    <thead id="tableHead"></thead>
+    <tbody id="tableBody">
+      <tr class="loading-row"><td colspan="8"><span class="spinner"></span> Loading…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Detail / Action Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">CDR Detail</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || '');
+
+const EMPLOYEE = (() => {
+  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
+  catch(e) { return {}; }
+})();
+
+let currentTab      = 'outgoing';
+let outgoingCDRs    = [];
+let incomingCDRs    = [];
+let departments     = [];
+let deptEmployees   = {};   // { dept_id: [emp, ...] }
+let activeCdrId     = null;
+let selectedEmpId   = '';
+
+// ── Bootstrap ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadAll();
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('statusFilter').addEventListener('change', renderTable);
+  document.getElementById('priorityFilter').addEventListener('change', renderTable);
+});
+
+// ── Load all data ──────────────────────────────────────────────────────────
+function loadAll() {
+  document.getElementById('tableBody').innerHTML =
+    '<tr class="loading-row"><td colspan="8"><span class="spinner"></span> Loading…</td></tr>';
+
+  Promise.all([
+    callServer('getOutgoingCDRs', SESSION_TOKEN),
+    callServer('getIncomingCDRs', SESSION_TOKEN),
+    callServer('getAllDepartments', SESSION_TOKEN)
+  ]).then(([out, inc, depts]) => {
+    outgoingCDRs = out  || [];
+    incomingCDRs = inc  || [];
+    departments  = depts || [];
+    updateBadges();
+    renderTable();
+  }).catch(err => {
+    document.getElementById('tableBody').innerHTML =
+      '<tr class="empty"><td colspan="8">Failed to load: ' + esc(err.message || err.error) + '</td></tr>';
+  });
+}
+
+// ── Tab switch ─────────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+// ── Badges ─────────────────────────────────────────────────────────────────
+function updateBadges() {
+  const outPending = outgoingCDRs.filter(c => c.status === 'Pending Acceptance').length;
+  const inPending  = incomingCDRs.filter(c => c.status === 'Pending Acceptance').length;
+
+  const ob = document.getElementById('outCount');
+  const ib = document.getElementById('inCount');
+  ob.style.display = outPending ? 'inline-flex' : 'none';
+  ob.textContent   = outPending;
+  ib.style.display = inPending  ? 'inline-flex' : 'none';
+  ib.textContent   = inPending;
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderTable() {
+  const data     = currentTab === 'outgoing' ? outgoingCDRs : incomingCDRs;
+  const search   = document.getElementById('searchInput').value.toLowerCase();
+  const status   = document.getElementById('statusFilter').value;
+  const priority = document.getElementById('priorityFilter').value;
+
+  const isOutgoing = currentTab === 'outgoing';
+
+  // Update stats
+  updateStats(data);
+
+  // Headers
+  document.getElementById('tableHead').innerHTML = `<tr>
+    <th>CDR ID</th>
+    <th>${isOutgoing ? 'To Dept' : 'From Dept'}</th>
+    <th>Description</th>
+    <th>Priority</th>
+    <th>Deadline</th>
+    <th>Status</th>
+    <th>Raised</th>
+    <th></th>
+  </tr>`;
+
+  const filtered = data.filter(c => {
+    if (status   && c.status   !== status)   return false;
+    if (priority && c.priority !== priority) return false;
+    if (search) {
+      const h = [c.cdr_id, c.description, c.initiating_dept_id, c.receiving_dept_id].join(' ').toLowerCase();
+      if (!h.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('tableBody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr class="empty"><td colspan="8">No ${currentTab} CDRs found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(c => {
+    const deptId     = isOutgoing ? c.receiving_dept_id : c.initiating_dept_id;
+    const dept       = departments.find(d => d.dept_id === deptId);
+    const deptLabel  = dept ? dept.dept_name : deptId;
+    const isPending  = c.status === 'Pending Acceptance';
+    const canAct     = !isOutgoing && isPending && canActionIncoming(c);
+    const canCancel  = isOutgoing  && isPending;
+
+    return `<tr>
+      <td><code style="font-size:12px">${esc(c.cdr_id)}</code></td>
+      <td><div style="font-weight:500">${esc(deptLabel)}</div><div style="font-size:11px;color:var(--text-light)">${esc(deptId)}</div></td>
+      <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.description)}</td>
+      <td><span class="badge ${priorityClass(c.priority)}">${esc(c.priority)}</span></td>
+      <td style="font-size:12px">${formatDate(c.deadline)}</td>
+      <td><span class="badge ${cdrStatusClass(c.status)}">${esc(c.status)}</span></td>
+      <td style="font-size:12px;color:var(--text-light)">${formatDate(c.created_at)}</td>
+      <td>
+        <button class="btn btn-sm ${canAct ? 'btn-primary' : ''}" onclick="openDetail('${esc(c.cdr_id)}')">
+          ${canAct ? 'Action' : 'View'}
+        </button>
+        ${canCancel ? `<button class="btn btn-sm btn-danger" style="margin-left:4px" onclick="promptCancel('${esc(c.cdr_id)}')">Cancel</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function updateStats(data) {
+  const counts = { 'Pending Acceptance': 0, Accepted: 0, Rejected: 0, Cancelled: 0 };
+  data.forEach(c => { if (counts[c.status] !== undefined) counts[c.status]++; });
+  document.getElementById('statPending').textContent   = counts['Pending Acceptance'];
+  document.getElementById('statAccepted').textContent  = counts['Accepted'];
+  document.getElementById('statRejected').textContent  = counts['Rejected'];
+  document.getElementById('statCancelled').textContent = counts['Cancelled'];
+}
+
+function canActionIncoming(cdr) {
+  if (EMPLOYEE.role_code === 'MGMT') return true;
+  if (EMPLOYEE.role_code === 'DEPT_HEAD' && cdr.receiving_dept_id === EMPLOYEE.dept_id) return true;
+  return false;
+}
+
+// ── Open detail modal ──────────────────────────────────────────────────────
+function openDetail(cdrId) {
+  const all = [...outgoingCDRs, ...incomingCDRs];
+  const cdr = all.find(c => c.cdr_id === cdrId);
+  if (!cdr) return;
+
+  activeCdrId   = cdrId;
+  selectedEmpId = '';
+
+  const isOutgoing  = currentTab === 'outgoing';
+  const isPending   = cdr.status === 'Pending Acceptance';
+  const canAct      = !isOutgoing && isPending && canActionIncoming(cdr);
+
+  const fromDept = departments.find(d => d.dept_id === cdr.initiating_dept_id);
+  const toDept   = departments.find(d => d.dept_id === cdr.receiving_dept_id);
+
+  document.getElementById('modalTitle').textContent = cdrId;
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="section-title">Request Details</div>
+    <div class="detail-row"><span class="dl">CDR ID</span><span class="dv"><code>${esc(cdr.cdr_id)}</code></span></div>
+    <div class="detail-row"><span class="dl">From Department</span><span class="dv">${esc(fromDept ? fromDept.dept_name : cdr.initiating_dept_id)}</span></div>
+    <div class="detail-row"><span class="dl">To Department</span><span class="dv">${esc(toDept ? toDept.dept_name : cdr.receiving_dept_id)}</span></div>
+    <div class="detail-row"><span class="dl">Initiated By</span><span class="dv">${esc(cdr.initiated_by_emp_id)}</span></div>
+    <div class="detail-row"><span class="dl">Priority</span><span class="dv"><span class="badge ${priorityClass(cdr.priority)}">${esc(cdr.priority)}</span></span></div>
+    <div class="detail-row"><span class="dl">Deadline</span><span class="dv">${formatDate(cdr.deadline)}</span></div>
+    <div class="detail-row"><span class="dl">Status</span><span class="dv"><span class="badge ${cdrStatusClass(cdr.status)}">${esc(cdr.status)}</span></span></div>
+    <div class="detail-row"><span class="dl">Description</span><span class="dv" style="white-space:pre-wrap">${esc(cdr.description)}</span></div>
+    ${cdr.related_tsk_id ? `<div class="detail-row"><span class="dl">Related Task</span><span class="dv"><code>${esc(cdr.related_tsk_id)}</code></span></div>` : ''}
+    ${cdr.child_tsk_id   ? `<div class="detail-row"><span class="dl">Child Task</span><span class="dv"><code>${esc(cdr.child_tsk_id)}</code> (auto-created)</span></div>` : ''}
+    ${cdr.accepted_by_emp_id ? `<div class="detail-row"><span class="dl">Accepted By</span><span class="dv">${esc(cdr.accepted_by_emp_id)}</span></div>` : ''}
+    ${cdr.rejection_reason   ? `<div class="detail-row"><span class="dl">Reason</span><span class="dv">${esc(cdr.rejection_reason)}</span></div>` : ''}
+
+    ${canAct ? `
+    <hr class="divider">
+    <div class="action-panel">
+      <div class="section-title">Assign &amp; Accept</div>
+      <div class="form-group">
+        <label>Assign to Employee in ${esc(toDept ? toDept.dept_name : cdr.receiving_dept_id)}</label>
+        <div id="empList"><span class="spinner"></span> Loading…</div>
+      </div>
+      <hr class="divider" style="margin:12px 0">
+      <div class="form-group">
+        <label>Reject Reason (required if rejecting)</label>
+        <textarea id="rejectReason" placeholder="Reason for rejection…"></textarea>
+      </div>
+    </div>` : ''}
+  `;
+
+  if (canAct) {
+    loadDeptEmployees(cdr.receiving_dept_id);
+  }
+
+  const footer = document.getElementById('modalFooter');
+  if (canAct) {
+    footer.innerHTML = `
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger"  onclick="submitReject()">Reject CDR</button>
+      <button class="btn btn-success" onclick="submitAccept()" id="acceptBtn" disabled>Accept &amp; Create Task</button>
+    `;
+  } else {
+    footer.innerHTML = `<button class="btn btn-primary" onclick="closeModal()">Close</button>`;
+  }
+
+  document.getElementById('detailModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('detailModal').classList.remove('show');
+  activeCdrId   = null;
+  selectedEmpId = '';
+}
+
+// ── Load employees for receiving dept ──────────────────────────────────────
+function loadDeptEmployees(deptId) {
+  if (deptEmployees[deptId]) {
+    renderEmpList(deptId);
+    return;
+  }
+  callServer('getEmployeesByDept', SESSION_TOKEN, deptId)
+    .then(emps => {
+      deptEmployees[deptId] = (emps || []).filter(e => e.employment_status === 'Active');
+      renderEmpList(deptId);
+    })
+    .catch(() => {
+      const el = document.getElementById('empList');
+      if (el) el.innerHTML = '<span style="color:var(--danger);font-size:12px">Failed to load employees.</span>';
+    });
+}
+
+function renderEmpList(deptId) {
+  const el = document.getElementById('empList');
+  if (!el) return;
+  const emps = deptEmployees[deptId] || [];
+  if (!emps.length) {
+    el.innerHTML = '<span style="color:var(--text-light);font-size:12px">No active employees in this department.</span>';
+    return;
+  }
+  el.innerHTML = emps.map(e => `
+    <div class="emp-option" id="emp_${esc(e.emp_id)}" onclick="selectEmp('${esc(e.emp_id)}', '${esc(deptId)}')">
+      <strong>${esc(e.full_name)}</strong>
+      <span style="color:var(--text-light);font-size:11px;margin-left:8px">${esc(e.emp_id)} · ${esc(e.designation || e.role_code)}</span>
+    </div>
+  `).join('');
+}
+
+function selectEmp(empId, deptId) {
+  selectedEmpId = empId;
+  document.querySelectorAll('.emp-option').forEach(el => el.classList.remove('selected'));
+  const target = document.getElementById('emp_' + empId);
+  if (target) target.classList.add('selected');
+  const btn = document.getElementById('acceptBtn');
+  if (btn) btn.disabled = false;
+}
+
+// ── Accept / Reject ────────────────────────────────────────────────────────
+function submitAccept() {
+  if (!selectedEmpId) { showToast('Please select an employee to assign.', 'error'); return; }
+  if (!activeCdrId)   return;
+
+  document.querySelectorAll('.modal-footer .btn').forEach(b => b.disabled = true);
+
+  callServer('acceptCDR', SESSION_TOKEN, activeCdrId, selectedEmpId)
+    .then(data => {
+      showToast('CDR accepted. Task created: ' + data.child_tsk_id, 'success');
+      closeModal();
+      loadAll();
+    })
+    .catch(err => {
+      showToast(err.message || 'Accept failed.', 'error');
+      document.querySelectorAll('.modal-footer .btn').forEach(b => b.disabled = false);
+    });
+}
+
+function submitReject() {
+  const reason = (document.getElementById('rejectReason') || {}).value || '';
+  if (!reason.trim()) { showToast('A rejection reason is required.', 'error'); return; }
+  if (!activeCdrId)   return;
+
+  document.querySelectorAll('.modal-footer .btn').forEach(b => b.disabled = true);
+
+  callServer('rejectCDR', SESSION_TOKEN, activeCdrId, reason)
+    .then(() => {
+      showToast('CDR rejected.', 'success');
+      closeModal();
+      loadAll();
+    })
+    .catch(err => {
+      showToast(err.message || 'Reject failed.', 'error');
+      document.querySelectorAll('.modal-footer .btn').forEach(b => b.disabled = false);
+    });
+}
+
+// ── Cancel outgoing CDR ────────────────────────────────────────────────────
+function promptCancel(cdrId) {
+  activeCdrId = cdrId;
+  const reason = prompt('Enter a cancellation reason:');
+  if (!reason || !reason.trim()) return;
+
+  callServer('cancelCDR', SESSION_TOKEN, cdrId, reason)
+    .then(() => {
+      showToast('CDR cancelled.', 'success');
+      loadAll();
+    })
+    .catch(err => showToast(err.message || 'Cancel failed.', 'error'));
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function goToForm() {
+  if (window.parent && window.parent.loadPage) window.parent.loadPage('cdr-form');
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function cdrStatusClass(s) {
+  return { 'Pending Acceptance':'cdr-pending', Accepted:'cdr-accepted', Rejected:'cdr-rejected', Cancelled:'cdr-cancelled' }[s] || '';
+}
+function priorityClass(p) {
+  return { Critical:'p-critical', High:'p-high', Medium:'p-medium', Low:'p-low' }[p] || '';
+}
+function formatDate(v) {
+  if (!v) return '—';
+  try { return new Date(v).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }); }
+  catch(e) { return String(v); }
+}
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + (type === 'error' ? 'error' : 'success');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+function callServer(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(r => { if (r && r.success) resolve(r.data); else reject(r || {}); })
+      .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
+      [fn](...args);
+  });
+}
+</script>
+</body>
+</html>

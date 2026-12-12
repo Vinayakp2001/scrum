@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Department Dashboard</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+h2{font-size:15px;font-weight:500;margin-bottom:10px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+/* Stats */
+.stats-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 18px;flex:1;min-width:100px}
+.stat-num{font-size:26px;font-weight:600;line-height:1}
+.stat-label{font-size:12px;color:var(--text-light);margin-top:4px}
+
+/* Toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover:not(:disabled){background:var(--bg)}
+.search{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;width:200px}
+.filter-select{padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.sep{flex:1}
+
+/* Card */
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px}
+
+/* Table */
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:9px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--primary)}
+td{padding:9px 14px;border-bottom:1px solid #f1f3f4;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+tr.overdue-row td{background:#fff8f7}
+.empty-row td{text-align:center;color:var(--text-light);padding:36px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-critical{background:#fce8e6;color:#d93025}
+.b-high{background:#fff3e0;color:#e65100}
+.b-medium{background:#e8f0fe;color:#1a73e8}
+.b-low{background:#f1f3f4;color:#5f6368}
+.b-not-started{background:#f1f3f4;color:#5f6368}
+.b-in-progress{background:#e8f0fe;color:#1a73e8}
+.b-on-hold{background:#fff3e0;color:#e65100}
+.b-blocked{background:#fce8e6;color:#d93025}
+.b-in-review{background:#e8f0fe;color:#1a73e8}
+.b-completed{background:#e6f4ea;color:#188038}
+.b-cancelled{background:#f1f3f4;color:#9aa0a6}
+
+/* Alert boxes */
+.alert{padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.alert-warning{background:#fff8e1;border:1px solid #ffd54f;color:#5d4037}
+.alert-info{background:#e8f0fe;border:1px solid #90caf9;color:#1557b0}
+.missing-list{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.missing-chip{background:#fce8e6;color:#d93025;border-radius:12px;padding:2px 10px;font-size:12px}
+
+/* Progress */
+.progress-bar{width:60px;background:var(--border);border-radius:4px;height:6px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:4px}
+.progress-fill{height:100%;background:var(--primary)}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:10px 18px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Loading */
+.loading{text-align:center;padding:36px;color:var(--text-light)}
+.spinner-inline{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+
+<h1>📉 Department Dashboard</h1>
+<p class="subtitle" id="deptLabel">Loading...</p>
+
+<!-- Stats -->
+<div class="stats-row">
+  <div class="stat-card"><div class="stat-num" id="statTotal">—</div><div class="stat-label">Total Tasks</div></div>
+  <div class="stat-card"><div class="stat-num" id="statInProgress" style="color:var(--primary)">—</div><div class="stat-label">In Progress</div></div>
+  <div class="stat-card"><div class="stat-num" id="statCompleted" style="color:var(--success)">—</div><div class="stat-label">Completed</div></div>
+  <div class="stat-card"><div class="stat-num" id="statOverdue" style="color:var(--danger)">—</div><div class="stat-label">Overdue</div></div>
+  <div class="stat-card"><div class="stat-num" id="statTickets" style="color:var(--warning)">—</div><div class="stat-label">Open Tickets</div></div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <input class="search" type="text" id="searchInput" placeholder="Search tasks..." oninput="filterTasks()">
+  <select class="filter-select" id="statusFilter" onchange="filterTasks()">
+    <option value="">All Statuses</option>
+    <option>Not Started</option><option>In Progress</option><option>On Hold</option>
+    <option>Blocked</option><option>In Review</option><option>Completed</option><option>Cancelled</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn" onclick="loadDashboard()">🔄 Refresh</button>
+</div>
+
+<!-- Alerts -->
+<div id="alertsSection"></div>
+
+<!-- Team tasks -->
+<div class="card">
+  <div class="card-header">Team Tasks <span id="taskCount" style="font-size:12px;color:var(--text-light)"></span></div>
+  <div class="table-wrap">
+    <div id="tasksBody" class="loading"><span class="spinner-inline"></span>Loading...</div>
+  </div>
+</div>
+
+<script>
+const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
+const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+
+let allTasks = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('deptLabel').textContent =
+    'Department: ' + (EMPLOYEE.dept_id || '') + ' · ' + (EMPLOYEE.full_name || '') + ' · ' +
+    new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' });
+  loadDashboard();
+});
+
+function loadDashboard() {
+  document.getElementById('tasksBody').innerHTML =
+    '<div class="loading"><span class="spinner-inline"></span>Loading...</div>';
+
+  google.script.run
+    .withSuccessHandler(renderDashboard)
+    .withFailureHandler(err => showToast(err.message || 'Failed to load dashboard.', 'error'))
+    .getDeptDashboard(SESSION_TOKEN);
+}
+
+function renderDashboard(data) {
+  if (!data) return;
+
+  const s = data.team_summary || {};
+  document.getElementById('statTotal').textContent      = s.total || 0;
+  document.getElementById('statInProgress').textContent = s.in_progress || 0;
+  document.getElementById('statCompleted').textContent  = s.completed || 0;
+  document.getElementById('statOverdue').textContent    = s.overdue || 0;
+  document.getElementById('statTickets').textContent    = data.open_tickets || 0;
+
+  // Alerts
+  const alertsSec = document.getElementById('alertsSection');
+  let alertsHtml = '';
+
+  const missing = data.missing_reports_today || [];
+  if (missing.length > 0) {
+    const chips = missing.map(e => `<span class="missing-chip">${e.full_name || e.emp_id}</span>`).join('');
+    alertsHtml += `<div class="alert alert-warning">⚠️ <div><strong>${missing.length} team member(s) haven't submitted today's report.</strong><div class="missing-list">${chips}</div></div></div>`;
+  }
+
+  if (data.pending_cdrs > 0) {
+    alertsHtml += `<div class="alert alert-info">📨 <strong>${data.pending_cdrs} pending cross-department request(s)</strong> awaiting your response. Check CDR Manager.</div>`;
+  }
+  alertsSec.innerHTML = alertsHtml;
+
+  // Tasks table
+  allTasks = data.dept_tasks || [];
+  document.getElementById('taskCount').textContent = allTasks.length + ' tasks';
+  renderTasksTable(allTasks);
+}
+
+function filterTasks() {
+  const q       = document.getElementById('searchInput').value.toLowerCase();
+  const status  = document.getElementById('statusFilter').value;
+  const filtered = allTasks.filter(t => {
+    const matchQ = !q || (t.title || '').toLowerCase().includes(q) || (t.tsk_id || '').toLowerCase().includes(q);
+    const matchS = !status || t.status === status;
+    return matchQ && matchS;
+  });
+  renderTasksTable(filtered);
+}
+
+function renderTasksTable(tasks) {
+  const today = new Date().toISOString().substring(0, 10);
+
+  if (!tasks || tasks.length === 0) {
+    document.getElementById('tasksBody').innerHTML =
+      '<table><tbody><tr class="empty-row"><td colspan="6">No tasks found.</td></tr></tbody></table>';
+    return;
+  }
+
+  const rows = tasks.map(t => {
+    const dl = t.deadline instanceof Date
+      ? t.deadline.toISOString().substring(0,10)
+      : String(t.deadline || '').substring(0, 10);
+    const isOverdue = dl && dl < today && !['Completed','Cancelled'].includes(t.status);
+    const statusKey = (t.status || '').toLowerCase().replace(/ /g,'-');
+    const priClass  = { Critical:'b-critical', High:'b-high', Medium:'b-medium', Low:'b-low' }[t.priority] || 'b-low';
+    const pct = parseInt(t.progress_pct) || 0;
+    return `<tr ${isOverdue ? 'class="overdue-row"' : ''}>
+      <td style="font-size:12px;color:var(--text-light)">${t.tsk_id}</td>
+      <td style="font-weight:500">${t.title || '—'}${isOverdue ? ' <span style="color:var(--danger);font-size:11px">⚠</span>' : ''}</td>
+      <td style="font-size:12px;color:var(--text-light)">${t.assigned_emp_id || '—'}</td>
+      <td><span class="badge ${priClass}">${t.priority || '—'}</span></td>
+      <td><span class="badge b-${statusKey}">${t.status || '—'}</span></td>
+      <td style="color:${isOverdue ? 'var(--danger)' : 'inherit'}">${fmtDate(t.deadline)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:4px">
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <span style="font-size:11px;color:var(--text-light)">${pct}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tasksBody').innerHTML = `
+    <table>
+      <thead><tr><th>ID</th><th onclick="sortBy('title')">Title</th><th>Assigned To</th><th>Priority</th><th onclick="sortBy('status')">Status</th><th onclick="sortBy('deadline')">Deadline</th><th>Progress</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+let sortKey = '', sortAsc = true;
+function sortBy(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = true; }
+  const sorted = [...allTasks].sort((a, b) => {
+    const va = String(a[key] || ''), vb = String(b[key] || '');
+    return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+  renderTasksTable(sorted);
+}
+
+function fmtDate(val) {
+  if (!val) return '—';
+  const d = val instanceof Date ? val : new Date(val);
+  if (isNaN(d)) return String(val).substring(0, 10);
+  return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+}
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + (type || 'success');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+</script>
+</body>
+</html>

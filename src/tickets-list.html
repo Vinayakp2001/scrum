@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Issue Tickets</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-success:disabled,.btn-danger:disabled{opacity:.5;cursor:default}
+.search{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;width:200px}
+.filter-select{padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.sep{flex:1}
+.view-toggle{display:flex;gap:0;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.view-toggle button{padding:6px 12px;border:none;background:#fff;font-size:12px;cursor:pointer;font-family:inherit}
+.view-toggle button.active{background:var(--primary);color:#fff}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+.empty td{text-align:center;color:var(--text-light);padding:40px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.ts-open        {background:#fad2cf;color:#a50e0e}
+.ts-review      {background:#fce8b2;color:#7a4800}
+.ts-action      {background:#e8f0fe;color:#1a73e8}
+.ts-resolved    {background:#e6f4ea;color:#137333}
+.ts-rejected    {background:#f1f3f4;color:var(--text-light)}
+.p-critical{background:#fad2cf;color:#a50e0e}
+.p-high    {background:#fce8b2;color:#7a4800}
+.p-medium  {background:#e8f0fe;color:#1a73e8}
+.p-low     {background:#f1f3f4;color:var(--text-light)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:600px;max-width:95vw;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-header{padding:18px 24px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:15px;font-weight:500;flex:1}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--text-light)}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;resize:vertical;min-height:70px}
+textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+select{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+
+.detail-row{display:flex;gap:8px;margin-bottom:10px}
+.dl{font-size:12px;font-weight:600;color:var(--text-light);min-width:140px;flex-shrink:0}
+.dv{font-size:13px;flex:1}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<h1>Issue Tickets</h1>
+<p class="subtitle" id="pageSubtitle">Track and manage issue tickets.</p>
+
+<div class="toolbar">
+  <input class="search" id="searchInput" type="text" placeholder="Search tickets…" oninput="filterTickets()">
+  <select class="filter-select" id="statusFilter" onchange="filterTickets()">
+    <option value="">All Statuses</option>
+    <option>Open</option>
+    <option>Under Review</option>
+    <option>Action Taken</option>
+    <option>Resolved</option>
+    <option>Rejected</option>
+  </select>
+  <select class="filter-select" id="priorityFilter" onchange="filterTickets()">
+    <option value="">All Priorities</option>
+    <option>Critical</option>
+    <option>High</option>
+    <option>Medium</option>
+    <option>Low</option>
+  </select>
+  <div class="sep"></div>
+  <div class="view-toggle">
+    <button id="btnMine"  class="active" onclick="switchView('mine')">My Tickets</button>
+    <button id="btnDept"  onclick="switchView('dept')" id="deptBtn" style="display:none">Dept Tickets</button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Task</th>
+        <th>Category</th>
+        <th>Priority</th>
+        <th>Status</th>
+        <th>Raised By</th>
+        <th>Raised</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="ticketTbody">
+      <tr class="empty"><td colspan="8">Loading…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Ticket detail / action modal -->
+<div class="modal-overlay" id="ticketModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="ticketModalTitle">Ticket Detail</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="ticketModalBody"></div>
+    <div class="modal-footer" id="ticketModalFooter"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+const ROLE     = EMPLOYEE.role_code || '';
+
+let allTickets   = [];
+let currentView  = 'mine';
+let selectedTkt  = null;
+
+// Show dept view toggle for DEPT_HEAD and MGMT
+if (ROLE !== 'EMPLOYEE') {
+  document.getElementById('deptBtn').style.display = '';
+}
+if (ROLE !== 'EMPLOYEE') {
+  document.getElementById('pageSubtitle').textContent = 'All tickets in your department.';
+}
+
+loadTickets('mine');
+
+function switchView(view) {
+  currentView = view;
+  document.getElementById('btnMine').classList.toggle('active', view === 'mine');
+  document.getElementById('deptBtn').classList.toggle('active', view === 'dept');
+  loadTickets(view);
+}
+
+function loadTickets(view) {
+  document.getElementById('ticketTbody').innerHTML = '<tr class="empty"><td colspan="8">Loading…</td></tr>';
+
+  const cb = function(res) {
+    if (!res.success) { showToast(res.message || 'Load failed.', 'error'); return; }
+    allTickets = res.data || [];
+    filterTickets();
+  };
+
+  if (view === 'mine') {
+    google.script.run.withSuccessHandler(cb).withFailureHandler(e => showToast(e.message||e,'error'))
+      .getMyTickets(SESSION_TOKEN);
+  } else {
+    google.script.run.withSuccessHandler(cb).withFailureHandler(e => showToast(e.message||e,'error'))
+      .getDeptTickets(SESSION_TOKEN);
+  }
+}
+
+function filterTickets() {
+  const q      = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  const prio   = document.getElementById('priorityFilter').value;
+  const f = allTickets.filter(t => {
+    const mq = !q || (t.tkt_id + t.tsk_id + t.issue_category).toLowerCase().includes(q);
+    const ms = !status || t.ticket_status === status;
+    const mp = !prio   || t.priority === prio;
+    return mq && ms && mp;
+  });
+  renderTable(f);
+}
+
+function renderTable(tickets) {
+  const tbody = document.getElementById('ticketTbody');
+  if (!tickets.length) {
+    tbody.innerHTML = '<tr class="empty"><td colspan="8">No tickets found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = tickets.map(t => `
+    <tr>
+      <td><code style="font-size:11px">${esc(t.tkt_id)}</code></td>
+      <td><code style="font-size:11px">${esc(t.tsk_id)}</code></td>
+      <td style="font-size:12px">${esc(t.issue_category)}</td>
+      <td>${prioBadge(t.priority)}</td>
+      <td>${statusBadge(t.ticket_status)}</td>
+      <td style="font-size:12px">${esc(t.raised_by_emp_id)}</td>
+      <td style="font-size:12px;white-space:nowrap">${esc(String(t.created_at||'').slice(0,10))}</td>
+      <td>
+        <button class="btn btn-sm" onclick="openTicketModal('${t.tkt_id}')">View</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openTicketModal(tktId) {
+  const ticket = allTickets.find(t => t.tkt_id === tktId);
+  if (!ticket) return;
+  selectedTkt = ticket;
+
+  const isRaiser    = ticket.raised_by_emp_id === EMPLOYEE.emp_id;
+  const canResolve  = (ROLE === 'MGMT' || ROLE === 'DEPT_HEAD') && !isRaiser;
+  const isTerminal  = ['Resolved','Rejected'].includes(ticket.ticket_status);
+
+  document.getElementById('ticketModalTitle').textContent = tktId + ' — ' + ticket.issue_category;
+  document.getElementById('ticketModalBody').innerHTML = `
+    <div class="detail-row"><span class="dl">Ticket ID</span><span class="dv"><code>${esc(ticket.tkt_id)}</code></span></div>
+    <div class="detail-row"><span class="dl">Linked Task</span><span class="dv"><code>${esc(ticket.tsk_id)}</code></span></div>
+    <div class="detail-row"><span class="dl">Category</span><span class="dv">${esc(ticket.issue_category)}</span></div>
+    <div class="detail-row"><span class="dl">Priority</span><span class="dv">${prioBadge(ticket.priority)}</span></div>
+    <div class="detail-row"><span class="dl">Status</span><span class="dv">${statusBadge(ticket.ticket_status)}</span></div>
+    <div class="detail-row"><span class="dl">Raised By</span><span class="dv">${esc(ticket.raised_by_emp_id)}</span></div>
+    <div class="detail-row"><span class="dl">Department</span><span class="dv">${esc(ticket.dept_id)}</span></div>
+    <div class="detail-row"><span class="dl">Raised At</span><span class="dv">${esc(ticket.created_at)}</span></div>
+    <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">
+    <div class="detail-row"><span class="dl">Description</span><span class="dv" style="white-space:pre-wrap">${esc(ticket.description)}</span></div>
+    ${ticket.resolution ? `<div class="detail-row"><span class="dl">Resolution</span><span class="dv" style="color:var(--success)">${esc(ticket.resolution)}</span></div>` : ''}
+    ${ticket.rejection_reason ? `<div class="detail-row"><span class="dl">Rejection Reason</span><span class="dv" style="color:var(--danger)">${esc(ticket.rejection_reason)}</span></div>` : ''}
+    ${ticket.mgmt_remarks ? `<div class="detail-row"><span class="dl">Remarks</span><span class="dv">${esc(ticket.mgmt_remarks)}</span></div>` : ''}
+
+    ${!isTerminal && canResolve ? `
+    <hr style="margin:14px 0;border:none;border-top:1px solid var(--border)">
+    <div class="form-group">
+      <label>Action</label>
+      <select id="actionSel" onchange="toggleActionFields()">
+        <option value="">— Select Action —</option>
+        <option value="status">Update Status</option>
+        <option value="resolve">Resolve Ticket</option>
+        <option value="reject">Reject Ticket</option>
+      </select>
+    </div>
+    <div id="statusBlock" style="display:none">
+      <div class="form-group">
+        <label>New Status</label>
+        <select id="newStatusSel">
+          ${getNextStatuses(ticket.ticket_status).map(s=>`<option>${esc(s)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>Remarks</label><textarea id="remarksText" rows="2" placeholder="Optional remarks…"></textarea></div>
+    </div>
+    <div id="resolveBlock" style="display:none">
+      <div class="form-group"><label>Resolution Description *</label><textarea id="resolutionText" rows="3" placeholder="Describe how the issue was resolved…"></textarea></div>
+    </div>
+    <div id="rejectBlock" style="display:none">
+      <div class="form-group"><label>Rejection Reason *</label><textarea id="rejectText" rows="2" placeholder="Why is this ticket being rejected?"></textarea></div>
+    </div>
+    ` : ''}
+  `;
+
+  const footer = document.getElementById('ticketModalFooter');
+  if (!isTerminal && canResolve) {
+    footer.innerHTML = `
+      <button class="btn" onclick="closeModal()">Close</button>
+      <button class="btn btn-success" id="actionBtn" onclick="submitAction('${tktId}')">Save Action</button>
+    `;
+  } else {
+    footer.innerHTML = `<button class="btn" onclick="closeModal()">Close</button>`;
+  }
+
+  document.getElementById('ticketModal').classList.add('show');
+}
+
+function getNextStatuses(current) {
+  const map = {
+    'Open':         ['Under Review'],
+    'Under Review': ['Action Taken'],
+    'Action Taken': []
+  };
+  return map[current] || [];
+}
+
+function toggleActionFields() {
+  const val = document.getElementById('actionSel').value;
+  document.getElementById('statusBlock').style.display  = val === 'status'  ? 'block' : 'none';
+  document.getElementById('resolveBlock').style.display = val === 'resolve' ? 'block' : 'none';
+  document.getElementById('rejectBlock').style.display  = val === 'reject'  ? 'block' : 'none';
+}
+
+function submitAction(tktId) {
+  const action = document.getElementById('actionSel') ? document.getElementById('actionSel').value : '';
+  if (!action) { showToast('Select an action first.', 'error'); return; }
+
+  const btn = document.getElementById('actionBtn');
+  btn.disabled = true;
+
+  if (action === 'resolve') {
+    const res = document.getElementById('resolutionText').value.trim();
+    if (!res) { showToast('Resolution description is required.', 'error'); btn.disabled = false; return; }
+    google.script.run
+      .withSuccessHandler(r => handleActionResult(r, btn))
+      .withFailureHandler(e => { btn.disabled = false; showToast(e.message||e,'error'); })
+      .resolveTicket(SESSION_TOKEN, tktId, res);
+
+  } else if (action === 'reject') {
+    const reason = document.getElementById('rejectText').value.trim();
+    if (!reason) { showToast('Rejection reason is required.', 'error'); btn.disabled = false; return; }
+    google.script.run
+      .withSuccessHandler(r => handleActionResult(r, btn))
+      .withFailureHandler(e => { btn.disabled = false; showToast(e.message||e,'error'); })
+      .rejectTicket(SESSION_TOKEN, tktId, reason);
+
+  } else if (action === 'status') {
+    const newStatus = document.getElementById('newStatusSel').value;
+    const remarks   = document.getElementById('remarksText').value.trim();
+    google.script.run
+      .withSuccessHandler(r => handleActionResult(r, btn))
+      .withFailureHandler(e => { btn.disabled = false; showToast(e.message||e,'error'); })
+      .updateTicketStatus(SESSION_TOKEN, tktId, newStatus, remarks);
+  }
+}
+
+function handleActionResult(res, btn) {
+  btn.disabled = false;
+  if (!res.success) { showToast(res.message || 'Action failed.', 'error'); return; }
+  showToast(res.data.message || 'Done.', 'success');
+  closeModal();
+  loadTickets(currentView);
+}
+
+function closeModal() {
+  document.getElementById('ticketModal').classList.remove('show');
+  selectedTkt = null;
+}
+
+/* Badge helpers */
+function statusBadge(s) {
+  const cls = { 'Open':'open','Under Review':'review','Action Taken':'action','Resolved':'resolved','Rejected':'rejected' };
+  return `<span class="badge ts-${cls[s]||'open'}">${esc(s||'')}</span>`;
+}
+function prioBadge(p) {
+  return `<span class="badge p-${(p||'low').toLowerCase()}">${esc(p||'')}</span>`;
+}
+
+/* Toast */
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report Status</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+input[type=date]{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.sep{flex:1}
+
+/* Stats row */
+.stats-row{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 20px;min-width:120px;text-align:center}
+.stat-num{font-size:28px;font-weight:600;line-height:1}
+.stat-num.green{color:var(--success)}
+.stat-num.red{color:var(--danger)}
+.stat-num.orange{color:#e37400}
+.stat-label{font-size:12px;color:var(--text-light);margin-top:4px}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f1f3f4;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+.empty td{text-align:center;color:var(--text-light);padding:40px}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500}
+.badge-submitted{background:#e6f4ea;color:#137333}
+.badge-missing{background:#fad2cf;color:#a50e0e}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:580px;max-width:95vw;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-header{padding:18px 24px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:15px;font-weight:500;flex:1}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--text-light)}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.detail-row{display:flex;gap:8px;margin-bottom:12px}
+.detail-label{font-size:12px;font-weight:600;color:var(--text-light);min-width:140px}
+.detail-value{font-size:13px;flex:1}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-error{background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<h1>Daily Report Status</h1>
+<p class="subtitle">Track who has submitted their daily report.</p>
+
+<div class="toolbar">
+  <label style="font-size:13px;color:var(--text-light)">Date:</label>
+  <input type="date" id="dateInput">
+  <button class="btn" onclick="loadStatus()">Refresh</button>
+  <div class="sep"></div>
+</div>
+
+<!-- Stats -->
+<div class="stats-row" id="statsRow" style="display:none">
+  <div class="stat-card"><div class="stat-num green" id="statSubmitted">0</div><div class="stat-label">Submitted</div></div>
+  <div class="stat-card"><div class="stat-num red"   id="statMissing">0</div><div class="stat-label">Missing</div></div>
+  <div class="stat-card"><div class="stat-num"       id="statTotal">0</div><div class="stat-label">Total</div></div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Employee</th>
+        <th>Dept</th>
+        <th>Status</th>
+        <th>Report ID</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="statusTbody">
+      <tr class="empty"><td colspan="5">Select a date and click Refresh.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Report detail modal -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="reportModalTitle">Report Detail</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="reportModalBody"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+const isMgmt   = EMPLOYEE.role_code === 'MGMT';
+
+// Set today as default date
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateInput').value = today;
+loadStatus();
+
+function loadStatus() {
+  const date = document.getElementById('dateInput').value || today;
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) { showToast(res.message || 'Failed to load.', 'error'); return; }
+      renderTable(res.data || []);
+    })
+    .withFailureHandler(err => showToast('Error: ' + (err.message || err), 'error'))
+    .getDeptReportStatus(SESSION_TOKEN);
+}
+
+function renderTable(statuses) {
+  const tbody = document.getElementById('statusTbody');
+  const submitted = statuses.filter(s => s.submitted).length;
+  const missing   = statuses.filter(s => !s.submitted).length;
+
+  document.getElementById('statsRow').style.display    = '';
+  document.getElementById('statSubmitted').textContent = submitted;
+  document.getElementById('statMissing').textContent   = missing;
+  document.getElementById('statTotal').textContent     = statuses.length;
+
+  if (!statuses.length) {
+    tbody.innerHTML = '<tr class="empty"><td colspan="5">No employees found.</td></tr>';
+    return;
+  }
+
+  // Sort: missing first
+  statuses.sort((a, b) => (a.submitted === b.submitted) ? 0 : a.submitted ? 1 : -1);
+
+  tbody.innerHTML = statuses.map(s => `
+    <tr>
+      <td><strong>${esc(s.full_name)}</strong><br><span style="font-size:11px;color:var(--text-light)">${esc(s.emp_id)}</span></td>
+      <td>${esc(s.dept_id)}</td>
+      <td>
+        <span class="badge ${s.submitted ? 'badge-submitted' : 'badge-missing'}">
+          ${s.submitted ? '✓ Submitted' : '✗ Missing'}
+        </span>
+      </td>
+      <td>${s.rpt_id ? `<code style="font-size:11px">${esc(s.rpt_id)}</code>` : '—'}</td>
+      <td>
+        ${s.rpt_id
+          ? `<button class="btn" style="font-size:12px;padding:4px 10px" onclick="viewReport('${s.emp_id}','${s.rpt_id}','${esc(s.full_name)}')">View</button>`
+          : '—'
+        }
+      </td>
+    </tr>
+  `).join('');
+}
+
+function viewReport(empId, rptId, name) {
+  const date = document.getElementById('dateInput').value || today;
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success || !res.data) { showToast('Report not found.', 'error'); return; }
+      const r = res.data;
+      document.getElementById('reportModalTitle').textContent = 'Daily Report — ' + name;
+      document.getElementById('reportModalBody').innerHTML = `
+        <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">${esc(r.report_date)}</span></div>
+        <div class="detail-row"><span class="detail-label">Submitted At</span><span class="detail-value">${esc(r.submitted_at)}</span></div>
+        <hr style="margin:12px 0;border:none;border-top:1px solid var(--border)">
+        <div class="detail-row"><span class="detail-label">Planned Today</span><span class="detail-value">${esc(r.planned_today)}</span></div>
+        <div class="detail-row"><span class="detail-label">Completed Today</span><span class="detail-value">${esc(r.completed_today)}</span></div>
+        <div class="detail-row"><span class="detail-label">Remaining</span><span class="detail-value">${esc(r.remaining)}</span></div>
+        <div class="detail-row"><span class="detail-label">Major Achievements</span><span class="detail-value">${esc(r.major_achievements||'—')}</span></div>
+        <div class="detail-row"><span class="detail-label">Blockers</span><span class="detail-value">${esc(r.blockers||'—')}</span></div>
+        <div class="detail-row"><span class="detail-label">Tomorrow's Plan</span><span class="detail-value">${esc(r.tomorrows_plan||'—')}</span></div>
+      `;
+      document.getElementById('reportModal').classList.add('show');
+    })
+    .getMyDailyReport(SESSION_TOKEN, date);
+}
+
+function closeModal() {
+  document.getElementById('reportModal').classList.remove('show');
+}
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

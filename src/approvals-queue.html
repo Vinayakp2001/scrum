@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Approvals Queue</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-warning{background:var(--warning);color:#202124;border-color:var(--warning)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.search{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;width:200px}
+.filter-select{padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.sep{flex:1}
+
+/* Stats row */
+.stats-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 20px;min-width:120px;flex:1}
+.stat-num{font-size:26px;font-weight:600;line-height:1}
+.stat-label{font-size:12px;color:var(--text-light);margin-top:4px}
+.stat-pending .stat-num{color:var(--warning)}
+.stat-approved .stat-num{color:var(--success)}
+.stat-changes .stat-num{color:var(--primary)}
+.stat-rejected .stat-num{color:var(--danger)}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+.empty td{text-align:center;color:var(--text-light);padding:40px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.ap-pending   {background:#fce8b2;color:#7a4800}
+.ap-approved  {background:#e6f4ea;color:#137333}
+.ap-changes   {background:#e8f0fe;color:#1a73e8}
+.ap-rejected  {background:#fad2cf;color:#a50e0e}
+.tier-dept    {background:#e8f0fe;color:#1a73e8}
+.tier-mgmt    {background:#f3e8fd;color:#681da8}
+.p-critical{background:#fad2cf;color:#a50e0e}
+.p-high    {background:#fce8b2;color:#7a4800}
+.p-medium  {background:#e8f0fe;color:#1a73e8}
+.p-low     {background:#f1f3f4;color:var(--text-light)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:600px;max-width:95vw;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-header{padding:18px 24px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:15px;font-weight:500;flex:1}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--text-light)}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;resize:vertical;min-height:70px}
+textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+.detail-row{display:flex;gap:8px;margin-bottom:10px}
+.dl{font-size:12px;font-weight:600;color:var(--text-light);min-width:140px;flex-shrink:0}
+.dv{font-size:13px;flex:1}
+.section-title{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--text-light);letter-spacing:.04em;margin:16px 0 8px}
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.action-panel{background:#f8f9fa;border:1px solid var(--border);border-radius:6px;padding:16px;margin-top:12px}
+.action-panel .section-title{margin-top:0}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-success{background:var(--success)}
+.toast-error  {background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Loading */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-row td{text-align:center;padding:40px}
+</style>
+</head>
+<body>
+
+<h1>Approvals Queue</h1>
+<p class="subtitle">Review and action tasks submitted for your approval.</p>
+
+<!-- Stats row -->
+<div class="stats-row" id="statsRow">
+  <div class="stat-card stat-pending"><div class="stat-num" id="statPending">—</div><div class="stat-label">Pending</div></div>
+  <div class="stat-card stat-approved"><div class="stat-num" id="statApproved">—</div><div class="stat-label">Approved</div></div>
+  <div class="stat-card stat-changes"><div class="stat-num" id="statChanges">—</div><div class="stat-label">Changes Requested</div></div>
+  <div class="stat-card stat-rejected"><div class="stat-num" id="statRejected">—</div><div class="stat-label">Rejected</div></div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <input type="text" id="searchInput" class="search" placeholder="Search task or ID…">
+  <select id="statusFilter" class="filter-select">
+    <option value="">All Statuses</option>
+    <option value="Pending">Pending</option>
+    <option value="Approved">Approved</option>
+    <option value="Changes Required">Changes Required</option>
+    <option value="Rejected">Rejected</option>
+  </select>
+  <select id="tierFilter" class="filter-select">
+    <option value="">All Tiers</option>
+    <option value="Department">Department</option>
+    <option value="Management">Management</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn" onclick="loadApprovals()">↻ Refresh</button>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+  <table id="approvalsTable">
+    <thead>
+      <tr>
+        <th>APR ID</th>
+        <th>Task</th>
+        <th>Tier</th>
+        <th>Priority</th>
+        <th>Submitted By</th>
+        <th>Deadline</th>
+        <th>Status</th>
+        <th>Requested</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="approvalsBody">
+      <tr class="loading-row"><td colspan="9"><span class="spinner"></span>Loading…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Detail / Action Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Approval Detail</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// Injected by app shell
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || '');
+
+const EMPLOYEE = (() => {
+  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
+  catch(e) { return {}; }
+})();
+
+let allApprovals = [];
+let activeAprId  = null;
+
+// ── Bootstrap ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadApprovals();
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('statusFilter').addEventListener('change', renderTable);
+  document.getElementById('tierFilter').addEventListener('change', renderTable);
+});
+
+// ── Load approvals ─────────────────────────────────────────────────────────
+function loadApprovals() {
+  document.getElementById('approvalsBody').innerHTML =
+    '<tr class="loading-row"><td colspan="9"><span class="spinner"></span>Loading…</td></tr>';
+
+  callServer('getApprovalsQueue', SESSION_TOKEN, {})
+    .then(data => {
+      allApprovals = data || [];
+      updateStats();
+      renderTable();
+    })
+    .catch(err => {
+      document.getElementById('approvalsBody').innerHTML =
+        '<tr class="empty"><td colspan="9">Failed to load approvals: ' + (err.message || err.error) + '</td></tr>';
+    });
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+function updateStats() {
+  const counts = { Pending: 0, Approved: 0, 'Changes Required': 0, Rejected: 0 };
+  allApprovals.forEach(a => { if (counts[a.status] !== undefined) counts[a.status]++; });
+  document.getElementById('statPending').textContent  = counts['Pending'];
+  document.getElementById('statApproved').textContent = counts['Approved'];
+  document.getElementById('statChanges').textContent  = counts['Changes Required'];
+  document.getElementById('statRejected').textContent = counts['Rejected'];
+}
+
+// ── Render table ───────────────────────────────────────────────────────────
+function renderTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  const tier   = document.getElementById('tierFilter').value;
+
+  const filtered = allApprovals.filter(a => {
+    if (status && a.status       !== status) return false;
+    if (tier   && a.approval_tier !== tier)  return false;
+    if (search) {
+      const haystack = [a.apr_id, a.tsk_id, a._task_title, a.requested_by_emp_id]
+        .join(' ').toLowerCase();
+      if (!haystack.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('approvalsBody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr class="empty"><td colspan="9">No approvals found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(a => {
+    const isPending = a.status === 'Pending';
+    const canAction = isPending && canActionApproval(a);
+    return `<tr>
+      <td><code style="font-size:12px">${esc(a.apr_id)}</code></td>
+      <td>
+        <div style="font-weight:500">${esc(a._task_title || a.tsk_id)}</div>
+        <div style="font-size:11px;color:var(--text-light)">${esc(a.tsk_id)}</div>
+      </td>
+      <td><span class="badge ${a.approval_tier === 'Management' ? 'tier-mgmt' : 'tier-dept'}">${esc(a.approval_tier)}</span></td>
+      <td><span class="badge ${priorityClass(a._task_priority)}">${esc(a._task_priority || '—')}</span></td>
+      <td>${esc(a.requested_by_emp_id)}</td>
+      <td>${formatDate(a._task_deadline)}</td>
+      <td><span class="badge ${approvalStatusClass(a.status)}">${esc(a.status)}</span></td>
+      <td style="color:var(--text-light);font-size:12px">${formatDate(a.request_date)}</td>
+      <td>
+        <button class="btn btn-sm ${canAction ? 'btn-primary' : ''}" onclick="openDetail('${esc(a.apr_id)}')">
+          ${canAction ? 'Review' : 'View'}
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Can the current employee action this approval? ─────────────────────────
+function canActionApproval(a) {
+  if (a.status !== 'Pending') return false;
+  // Self-approval prevention
+  if (a.requested_by_emp_id === EMPLOYEE.emp_id) return false;
+  // Mgmt tier — MGMT role only
+  if (a.approval_tier === 'Management' && EMPLOYEE.role_code !== 'MGMT') return false;
+  // Must be designated approver or MGMT
+  if (a.approver_emp_id && a.approver_emp_id !== EMPLOYEE.emp_id && EMPLOYEE.role_code !== 'MGMT') return false;
+  return true;
+}
+
+// ── Open detail modal ──────────────────────────────────────────────────────
+function openDetail(aprId) {
+  const apr = allApprovals.find(a => a.apr_id === aprId);
+  if (!apr) return;
+  activeAprId = aprId;
+
+  document.getElementById('modalTitle').textContent = 'Approval — ' + aprId;
+
+  const canAct = canActionApproval(apr);
+  const isPending = apr.status === 'Pending';
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="section-title">Task Details</div>
+    <div class="detail-row"><span class="dl">Task ID</span><span class="dv"><code>${esc(apr.tsk_id)}</code></span></div>
+    <div class="detail-row"><span class="dl">Title</span><span class="dv">${esc(apr._task_title || '—')}</span></div>
+    <div class="detail-row"><span class="dl">Priority</span><span class="dv"><span class="badge ${priorityClass(apr._task_priority)}">${esc(apr._task_priority || '—')}</span></span></div>
+    <div class="detail-row"><span class="dl">Deadline</span><span class="dv">${formatDate(apr._task_deadline)}</span></div>
+    <div class="detail-row"><span class="dl">Assigned To</span><span class="dv">${esc(apr._assigned_emp_id || '—')}</span></div>
+    <div class="detail-row"><span class="dl">Department</span><span class="dv">${esc(apr._task_dept_id || '—')}</span></div>
+
+    <hr class="divider">
+    <div class="section-title">Approval Record</div>
+    <div class="detail-row"><span class="dl">APR ID</span><span class="dv"><code>${esc(apr.apr_id)}</code></span></div>
+    <div class="detail-row"><span class="dl">Approval Tier</span><span class="dv"><span class="badge ${apr.approval_tier === 'Management' ? 'tier-mgmt' : 'tier-dept'}">${esc(apr.approval_tier)}</span></span></div>
+    <div class="detail-row"><span class="dl">Submitted By</span><span class="dv">${esc(apr.requested_by_emp_id)}</span></div>
+    <div class="detail-row"><span class="dl">Assigned Approver</span><span class="dv">${esc(apr.approver_emp_id || 'Unassigned')}</span></div>
+    <div class="detail-row"><span class="dl">Status</span><span class="dv"><span class="badge ${approvalStatusClass(apr.status)}">${esc(apr.status)}</span></span></div>
+    <div class="detail-row"><span class="dl">Requested</span><span class="dv">${formatDate(apr.request_date)}</span></div>
+    ${apr.decision_date ? `<div class="detail-row"><span class="dl">Decision Date</span><span class="dv">${formatDate(apr.decision_date)}</span></div>` : ''}
+    ${apr.comments ? `<div class="detail-row"><span class="dl">Comments</span><span class="dv">${esc(apr.comments)}</span></div>` : ''}
+
+    ${canAct ? `
+    <div class="action-panel">
+      <div class="section-title">Your Decision</div>
+      <div class="form-group">
+        <label>Comments / Feedback</label>
+        <textarea id="actionComments" placeholder="Add comments (required for Request Changes and Reject)…"></textarea>
+      </div>
+    </div>` : (isPending && !canAct ? `
+    <div style="background:#fce8b2;border-radius:6px;padding:12px 16px;margin-top:12px;font-size:13px;color:#7a4800">
+      You are not the designated approver for this record${apr.approval_tier === 'Management' ? ' (Management-tier — MGMT role required)' : ''}.
+    </div>` : '')}
+  `;
+
+  const footer = document.getElementById('modalFooter');
+  if (canAct) {
+    footer.innerHTML = `
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-warning" onclick="submitDecision('changes')">Request Changes</button>
+      <button class="btn btn-danger"  onclick="submitDecision('reject')">Reject</button>
+      <button class="btn btn-success" onclick="submitDecision('approve')">Approve</button>
+    `;
+  } else {
+    footer.innerHTML = `<button class="btn btn-primary" onclick="closeModal()">Close</button>`;
+  }
+
+  document.getElementById('detailModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('detailModal').classList.remove('show');
+  activeAprId = null;
+}
+
+// ── Submit decision ────────────────────────────────────────────────────────
+function submitDecision(action) {
+  if (!activeAprId) return;
+  const comments = (document.getElementById('actionComments') || {}).value || '';
+
+  if ((action === 'changes' || action === 'reject') && !comments.trim()) {
+    showToast('Comments are required for this action.', 'error');
+    return;
+  }
+
+  // Disable buttons
+  document.querySelectorAll('.modal-footer .btn').forEach(b => b.disabled = true);
+
+  let serverFn, args;
+  if (action === 'approve') {
+    serverFn = 'approveTask';
+    args     = [SESSION_TOKEN, activeAprId, comments];
+  } else if (action === 'changes') {
+    serverFn = 'requestChanges';
+    args     = [SESSION_TOKEN, activeAprId, comments];
+  } else {
+    serverFn = 'rejectApproval';
+    args     = [SESSION_TOKEN, activeAprId, comments];
+  }
+
+  callServer(serverFn, ...args)
+    .then(() => {
+      const msgs = { approve: 'Task approved.', changes: 'Changes requested.', reject: 'Approval rejected.' };
+      showToast(msgs[action], 'success');
+      closeModal();
+      loadApprovals();
+    })
+    .catch(err => {
+      showToast(err.message || 'Action failed.', 'error');
+      document.querySelectorAll('.modal-footer .btn').forEach(b => b.disabled = false);
+    });
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function approvalStatusClass(s) {
+  return { Pending: 'ap-pending', Approved: 'ap-approved', 'Changes Required': 'ap-changes', Rejected: 'ap-rejected' }[s] || '';
+}
+function priorityClass(p) {
+  return { Critical: 'p-critical', High: 'p-high', Medium: 'p-medium', Low: 'p-low' }[p] || '';
+}
+function formatDate(v) {
+  if (!v) return '—';
+  try { return new Date(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
+  catch(e) { return String(v); }
+}
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + (type === 'error' ? 'error' : 'success');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ── google.script.run wrapper ──────────────────────────────────────────────
+function callServer(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(r => { if (r && r.success) resolve(r.data); else reject(r || {}); })
+      .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
+      [fn](...args);
+  });
+}
+</script>
+</body>
+</html>

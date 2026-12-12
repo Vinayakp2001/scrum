@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Report</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:24px}
+
+/* Two-column layout */
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media(max-width:700px){.layout{grid-template-columns:1fr}}
+
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:20px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+label .req{color:var(--danger)}
+textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;color:var(--text);resize:vertical;min-height:70px}
+textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+
+.btn{padding:8px 20px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.btn-primary:disabled{background:#a8c7fa;border-color:#a8c7fa;cursor:default}
+.form-actions{display:flex;gap:10px;align-items:center;padding-top:4px}
+
+/* Status banner */
+.status-banner{padding:12px 16px;border-radius:6px;font-size:13px;margin-bottom:20px;display:none}
+.banner-success{background:#e6f4ea;color:#137333;border:1px solid #c8e6c9;display:block}
+.banner-warning{background:#fce8b2;color:#7a4800;border:1px solid #f9e4a1;display:block}
+
+/* Task update list */
+.task-update-row{border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:10px}
+.task-update-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer}
+.task-id{font-family:monospace;font-size:12px;color:var(--text-light)}
+.task-title{font-size:13px;font-weight:500;flex:1}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.done-badge{background:#e6f4ea;color:#137333}
+.pending-badge{background:#f1f3f4;color:var(--text-light)}
+.task-form{display:none;padding-top:10px;border-top:1px solid #f1f3f4}
+.task-form.open{display:block}
+
+/* Updates history */
+.upd-entry{border-left:3px solid var(--primary);padding:8px 12px;margin-bottom:10px;background:#f8f9fa;border-radius:0 4px 4px 0}
+.upd-meta{font-size:11px;color:var(--text-light);margin-bottom:4px}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.loading{color:var(--text-light);padding:12px 0;font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>Daily Report</h1>
+<p class="subtitle" id="dateLabel">Today's report</p>
+
+<div id="submittedBanner" class="status-banner banner-success">
+  ✅ You have already submitted today's daily report. It is shown below for reference.
+</div>
+<div id="pendingBanner" class="status-banner banner-warning">
+  ⏰ Daily report not yet submitted. Deadline: 5:30 PM IST.
+</div>
+
+<div class="layout">
+  <!-- Left: Daily Summary Form -->
+  <div>
+    <div class="card">
+      <div class="card-title">📋 Daily Summary</div>
+      <div class="form-group">
+        <label>What did you plan to do today? <span class="req">*</span></label>
+        <textarea id="f_planned" rows="3" placeholder="Tasks planned for today…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>What did you complete? <span class="req">*</span></label>
+        <textarea id="f_completed" rows="3" placeholder="Work completed…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>What is remaining? <span class="req">*</span></label>
+        <textarea id="f_remaining" rows="2" placeholder="Pending items…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Major achievements</label>
+        <textarea id="f_achievements" rows="2" placeholder="Wins, milestones reached…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Blockers / Issues</label>
+        <textarea id="f_blockers" rows="2" placeholder="Any blockers or issues encountered…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Tomorrow's plan</label>
+        <textarea id="f_tomorrow" rows="2" placeholder="What you plan to do tomorrow…"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="submitBtn" onclick="submitReport()">Submit Report</button>
+        <span id="submitError" style="color:var(--danger);font-size:12px"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Task Update Log -->
+  <div>
+    <div class="card">
+      <div class="card-title">📝 Task Update Log</div>
+      <p style="font-size:12px;color:var(--text-light);margin-bottom:14px">
+        Post a progress update for each task you worked on today (one per task).
+      </p>
+      <div id="taskUpdateList"><div class="loading">Loading your tasks…</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('dateLabel').textContent = 'Report for ' + today;
+
+let myTasks       = [];
+let todayUpdates  = new Set(); // task IDs already updated today
+let reportLocked  = false;
+
+// Boot
+loadAll();
+
+function loadAll() {
+  // Load today's report status
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res.success && res.data) {
+        reportLocked = true;
+        document.getElementById('submittedBanner').style.display = 'block';
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitBtn').textContent = 'Already Submitted';
+        // Pre-fill form from existing report
+        const r = res.data;
+        document.getElementById('f_planned').value      = r.planned_today || '';
+        document.getElementById('f_completed').value    = r.completed_today || '';
+        document.getElementById('f_remaining').value    = r.remaining || '';
+        document.getElementById('f_achievements').value = r.major_achievements || '';
+        document.getElementById('f_blockers').value     = r.blockers || '';
+        document.getElementById('f_tomorrow').value     = r.tomorrows_plan || '';
+        // Make all textareas read-only
+        document.querySelectorAll('textarea').forEach(t => t.readOnly = true);
+      } else {
+        document.getElementById('pendingBanner').style.display = 'block';
+      }
+    })
+    .getMyDailyReport(SESSION_TOKEN, today);
+
+  // Load active tasks assigned to this employee
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) { document.getElementById('taskUpdateList').innerHTML = '<p style="color:var(--danger);font-size:12px">Could not load tasks.</p>'; return; }
+      myTasks = (res.data || []).filter(t => !['Completed','Cancelled'].includes(t.status));
+      loadTodayUpdates();
+    })
+    .getMyTasks(SESSION_TOKEN);
+}
+
+function loadTodayUpdates() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res.success) {
+        (res.data || []).forEach(u => todayUpdates.add(u.tsk_id));
+      }
+      renderTaskList();
+    })
+    .getTodaysTaskUpdates(SESSION_TOKEN);
+}
+
+function renderTaskList() {
+  const container = document.getElementById('taskUpdateList');
+  if (!myTasks.length) {
+    container.innerHTML = '<p style="color:var(--text-light);font-size:13px">No active tasks assigned to you.</p>';
+    return;
+  }
+
+  container.innerHTML = myTasks.map((t, i) => {
+    const done = todayUpdates.has(t.tsk_id);
+    return `
+    <div class="task-update-row" id="turow-${i}">
+      <div class="task-update-header" onclick="toggleTaskForm(${i})">
+        <span class="task-id">${esc(t.tsk_id)}</span>
+        <span class="task-title">${esc(t.title)}</span>
+        <span class="badge ${done ? 'done-badge' : 'pending-badge'}">${done ? '✓ Updated' : 'Pending'}</span>
+      </div>
+      <div class="task-form" id="tuform-${i}">
+        ${done
+          ? `<p style="color:var(--success);font-size:13px">✅ Update already posted for this task today.</p>`
+          : `
+          <div class="form-group">
+            <label>Work completed today <span class="req">*</span></label>
+            <textarea id="tu_work_${i}" rows="2" placeholder="What you did on this task today…"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Progress update <span class="req">*</span></label>
+            <textarea id="tu_progress_${i}" rows="2" placeholder="Overall status update…"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Remaining work <span class="req">*</span></label>
+            <textarea id="tu_remaining_${i}" rows="2" placeholder="What is left to do…"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Next action <span class="req">*</span></label>
+            <textarea id="tu_next_${i}" rows="1" placeholder="What you will do next…"></textarea>
+          </div>
+          <button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="postTaskUpdate('${t.tsk_id}', ${i})">Post Update</button>
+          `
+        }
+      </div>
+    </div>
+    `;
+  }).join('');
+}
+
+function toggleTaskForm(i) {
+  const form = document.getElementById('tuform-' + i);
+  form.classList.toggle('open');
+}
+
+function postTaskUpdate(taskId, i) {
+  const data = {
+    work_completed_today: document.getElementById('tu_work_' + i).value.trim(),
+    progress_update:      document.getElementById('tu_progress_' + i).value.trim(),
+    remaining_work:       document.getElementById('tu_remaining_' + i).value.trim(),
+    next_action:          document.getElementById('tu_next_' + i).value.trim()
+  };
+
+  if (!data.work_completed_today || !data.progress_update || !data.remaining_work || !data.next_action) {
+    showToast('All task update fields are required.', 'error');
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) { showToast(res.message || 'Post failed.', 'error'); return; }
+      todayUpdates.add(taskId);
+      showToast('Update posted for ' + taskId + '.', 'success');
+      renderTaskList();
+    })
+    .withFailureHandler(err => showToast('Error: ' + (err.message || err), 'error'))
+    .postTaskUpdate(SESSION_TOKEN, taskId, data);
+}
+
+function submitReport() {
+  const data = {
+    planned_today:      document.getElementById('f_planned').value.trim(),
+    completed_today:    document.getElementById('f_completed').value.trim(),
+    remaining:          document.getElementById('f_remaining').value.trim(),
+    major_achievements: document.getElementById('f_achievements').value.trim(),
+    blockers:           document.getElementById('f_blockers').value.trim(),
+    tomorrows_plan:     document.getElementById('f_tomorrow').value.trim()
+  };
+
+  if (!data.planned_today || !data.completed_today || !data.remaining) {
+    document.getElementById('submitError').textContent = 'Planned, Completed, and Remaining are required.';
+    return;
+  }
+  document.getElementById('submitError').textContent = '';
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) {
+        btn.disabled = false; btn.textContent = 'Submit Report';
+        document.getElementById('submitError').textContent = res.message || 'Submit failed.';
+        return;
+      }
+      reportLocked = true;
+      btn.textContent = 'Submitted ✓';
+      document.getElementById('submittedBanner').style.display = 'block';
+      document.getElementById('pendingBanner').style.display   = 'none';
+      document.querySelectorAll('textarea').forEach(t => t.readOnly = true);
+      showToast('Daily report submitted!', 'success');
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = 'Submit Report';
+      document.getElementById('submitError').textContent = 'Error: ' + (err.message || err);
+    })
+    .submitDailyReport(SESSION_TOKEN, data);
+}
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

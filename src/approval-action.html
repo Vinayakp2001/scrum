@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Approval — Request & History</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:1fr 320px;gap:20px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+
+/* Card */
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.detail-row{display:flex;gap:8px;margin-bottom:10px}
+.dl{font-size:12px;font-weight:600;color:var(--text-light);min-width:140px;flex-shrink:0}
+.dv{font-size:13px;flex:1}
+.section-title{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--text-light);letter-spacing:.04em;margin:16px 0 8px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.ap-pending   {background:#fce8b2;color:#7a4800}
+.ap-approved  {background:#e6f4ea;color:#137333}
+.ap-changes   {background:#e8f0fe;color:#1a73e8}
+.ap-rejected  {background:#fad2cf;color:#a50e0e}
+.tier-dept    {background:#e8f0fe;color:#1a73e8}
+.tier-mgmt    {background:#f3e8fd;color:#681da8}
+.ts-review    {background:#fce8b2;color:#7a4800}
+.ts-progress  {background:#e8f0fe;color:#1a73e8}
+.ts-completed {background:#e6f4ea;color:#137333}
+.p-critical{background:#fad2cf;color:#a50e0e}
+.p-high    {background:#fce8b2;color:#7a4800}
+.p-medium  {background:#e8f0fe;color:#1a73e8}
+.p-low     {background:#f1f3f4;color:var(--text-light)}
+
+/* Buttons */
+.btn{padding:8px 18px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover:not(:disabled){background:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover:not(:disabled){background:#1557b0}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-warning{background:var(--warning);color:#202124;border-color:var(--warning)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-block{width:100%;margin-bottom:8px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* Form */
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+textarea,select,input[type=text]{
+  padding:8px 12px;border:1px solid var(--border);border-radius:4px;
+  font-size:13px;font-family:inherit;background:#fff;color:var(--text)
+}
+textarea{resize:vertical;min-height:70px}
+textarea:focus,select:focus{outline:2px solid var(--primary);border-color:transparent}
+
+/* Timeline */
+.timeline{list-style:none;padding:0}
+.tl-item{display:flex;gap:12px;padding-bottom:16px;position:relative}
+.tl-item:not(:last-child)::before{content:'';position:absolute;left:12px;top:26px;bottom:0;width:1px;background:var(--border)}
+.tl-dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--border);background:#fff;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;z-index:1}
+.tl-dot.submitted{background:#e8f0fe;border-color:var(--primary);color:var(--primary)}
+.tl-dot.approved {background:#e6f4ea;border-color:var(--success);color:var(--success)}
+.tl-dot.changes  {background:#fce8b2;border-color:var(--warning);color:#7a4800}
+.tl-dot.rejected {background:#fad2cf;border-color:var(--danger);color:var(--danger)}
+.tl-dot.resubmit {background:#f3e8fd;border-color:#681da8;color:#681da8}
+.tl-content{flex:1;padding-top:2px}
+.tl-action{font-weight:500;font-size:13px}
+.tl-meta{font-size:11px;color:var(--text-light);margin-top:2px}
+.tl-comments{font-size:12px;color:var(--text-light);margin-top:4px;background:var(--bg);padding:6px 10px;border-radius:4px}
+
+/* Alert box */
+.alert{padding:12px 16px;border-radius:6px;font-size:13px;margin-bottom:14px}
+.alert-info   {background:#e8f0fe;color:#1a73e8}
+.alert-warning{background:#fce8b2;color:#7a4800}
+.alert-success{background:#e6f4ea;color:#137333}
+.alert-danger {background:#fad2cf;color:#a50e0e}
+
+/* Spinner */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-success{background:var(--success)}
+.toast-error  {background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<!-- Page header inserted dynamically -->
+<div id="pageHeader"></div>
+
+<div class="layout" id="mainLayout" style="display:none">
+  <!-- Left column -->
+  <div>
+    <!-- Task info card -->
+    <div class="card" id="taskCard">
+      <div class="card-title">📋 Task Information</div>
+      <div id="taskDetails"><span class="spinner"></span></div>
+    </div>
+
+    <!-- Current approval status -->
+    <div class="card" id="approvalStatusCard">
+      <div class="card-title">✅ Approval Status</div>
+      <div id="approvalStatusContent"><span class="spinner"></span></div>
+    </div>
+
+    <!-- Action panel (shown when pending approval exists and user can act) -->
+    <div class="card" id="actionCard" style="display:none">
+      <div class="card-title">⚡ Your Decision</div>
+      <div class="form-group">
+        <label>Comments / Feedback <span id="commentsRequired" style="color:var(--danger)"></span></label>
+        <textarea id="actionComments" rows="4" placeholder="Add comments or feedback…"></textarea>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-warning" onclick="submitDecision('changes')">Request Changes</button>
+        <button class="btn btn-danger"  onclick="submitDecision('reject')">Reject</button>
+        <button class="btn btn-success" onclick="submitDecision('approve')">Approve</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div>
+    <!-- Submit for approval panel -->
+    <div class="card" id="submitCard" style="display:none">
+      <div class="card-title">📤 Submit for Approval</div>
+      <div id="submitContent"></div>
+    </div>
+
+    <!-- Approval history timeline -->
+    <div class="card">
+      <div class="card-title">🕐 Approval History</div>
+      <ul class="timeline" id="historyTimeline"><li style="color:var(--text-light);font-size:13px"><span class="spinner"></span></li></ul>
+    </div>
+  </div>
+</div>
+
+<div id="loadingState" style="text-align:center;padding:60px;color:var(--text-light)">
+  <span class="spinner"></span> Loading…
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || '');
+
+const EMPLOYEE = (() => {
+  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
+  catch(e) { return {}; }
+})();
+
+// Task ID is passed via URL hash or parent frame
+let TASK_ID = '';
+let taskData      = null;
+let approvalsData = [];
+let pendingApr    = null;
+
+// ── Bootstrap ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Extract task ID from hash or parent-provided data
+  TASK_ID = (window.location.hash || '').replace('#','').trim()
+    || (window.APPROVAL_TASK_ID || '');
+
+  if (!TASK_ID) {
+    document.getElementById('loadingState').innerHTML =
+      '<p style="color:var(--danger)">No task ID provided. Open this page from a task detail view.</p>';
+    return;
+  }
+
+  loadPage();
+});
+
+// ── Main loader ────────────────────────────────────────────────────────────
+function loadPage() {
+  Promise.all([
+    callServer('getTaskById', SESSION_TOKEN, TASK_ID),
+    callServer('getApprovalsByTask', SESSION_TOKEN, TASK_ID)
+  ])
+  .then(([task, approvals]) => {
+    taskData      = task;
+    approvalsData = approvals || [];
+    pendingApr    = approvalsData.find(a => a.status === 'Pending') || null;
+
+    document.getElementById('loadingState').style.display  = 'none';
+    document.getElementById('mainLayout').style.display    = 'grid';
+    document.getElementById('pageHeader').innerHTML = `
+      <h1>Approval — ${esc(task.title)}</h1>
+      <p class="subtitle">${esc(TASK_ID)} &nbsp;·&nbsp; <span class="badge ${tierBadgeClass(task.approval_tier)}">${esc(task.approval_tier || 'No Tier')}</span></p>
+    `;
+
+    renderTaskCard();
+    renderApprovalStatus();
+    renderSubmitPanel();
+    renderActionPanel();
+    renderHistory();
+  })
+  .catch(err => {
+    document.getElementById('loadingState').innerHTML =
+      '<p style="color:var(--danger)">Failed to load: ' + esc(err.message || err.error || 'Unknown error') + '</p>';
+  });
+}
+
+// ── Task card ──────────────────────────────────────────────────────────────
+function renderTaskCard() {
+  const t = taskData;
+  document.getElementById('taskDetails').innerHTML = `
+    <div class="detail-row"><span class="dl">Title</span><span class="dv">${esc(t.title)}</span></div>
+    <div class="detail-row"><span class="dl">Status</span><span class="dv"><span class="badge ${taskStatusClass(t.status)}">${esc(t.status)}</span></span></div>
+    <div class="detail-row"><span class="dl">Priority</span><span class="dv"><span class="badge ${priorityClass(t.priority)}">${esc(t.priority)}</span></span></div>
+    <div class="detail-row"><span class="dl">Assigned To</span><span class="dv">${esc(t.assigned_emp_id)}</span></div>
+    <div class="detail-row"><span class="dl">Department</span><span class="dv">${esc(t.responsible_dept_id)}</span></div>
+    <div class="detail-row"><span class="dl">Deadline</span><span class="dv">${formatDate(t.deadline)}</span></div>
+    <div class="detail-row"><span class="dl">Progress</span><span class="dv">${t.progress_pct || 0}%</span></div>
+    ${t.approval_tier ? `<div class="detail-row"><span class="dl">Approval Tier</span><span class="dv"><span class="badge ${tierBadgeClass(t.approval_tier)}">${esc(t.approval_tier)}</span></span></div>` : ''}
+    ${t.approval_status ? `<div class="detail-row"><span class="dl">Approval Status</span><span class="dv"><span class="badge ${approvalStatusClass(t.approval_status)}">${esc(t.approval_status)}</span></span></div>` : ''}
+  `;
+}
+
+// ── Approval status card ───────────────────────────────────────────────────
+function renderApprovalStatus() {
+  const container = document.getElementById('approvalStatusContent');
+  if (!pendingApr && !approvalsData.length) {
+    container.innerHTML = '<p style="color:var(--text-light);font-size:13px">No approval records for this task.</p>';
+    return;
+  }
+  const latest = approvalsData[0];
+  container.innerHTML = `
+    <div class="detail-row"><span class="dl">APR ID</span><span class="dv"><code>${esc(latest.apr_id)}</code></span></div>
+    <div class="detail-row"><span class="dl">Status</span><span class="dv"><span class="badge ${approvalStatusClass(latest.status)}">${esc(latest.status)}</span></span></div>
+    <div class="detail-row"><span class="dl">Submitted By</span><span class="dv">${esc(latest.requested_by_emp_id)}</span></div>
+    <div class="detail-row"><span class="dl">Approver</span><span class="dv">${esc(latest.approver_emp_id || 'Unassigned')}</span></div>
+    <div class="detail-row"><span class="dl">Submitted On</span><span class="dv">${formatDate(latest.request_date)}</span></div>
+    ${latest.decision_date ? `<div class="detail-row"><span class="dl">Decision Date</span><span class="dv">${formatDate(latest.decision_date)}</span></div>` : ''}
+    ${latest.comments ? `<div class="detail-row"><span class="dl">Comments</span><span class="dv" style="white-space:pre-wrap">${esc(latest.comments)}</span></div>` : ''}
+    ${approvalsData.length > 1 ? `<p style="font-size:12px;color:var(--text-light);margin-top:8px">${approvalsData.length} approval records total — full history below.</p>` : ''}
+  `;
+}
+
+// ── Submit panel (for the task's assigned employee) ────────────────────────
+function renderSubmitPanel() {
+  const submitCard = document.getElementById('submitCard');
+  const t = taskData;
+
+  // Show only to the assigned employee (or dept head / mgmt) when task is submittable
+  const isAssigned = t.assigned_emp_id === EMPLOYEE.emp_id;
+  const canSubmit  = (isAssigned || EMPLOYEE.role_code === 'DEPT_HEAD' || EMPLOYEE.role_code === 'MGMT');
+  const submittable = ['Not Started', 'In Progress'].includes(t.status);
+  const hasNoPending = !pendingApr;
+  const hasTier = t.approval_tier && t.approval_tier !== 'None';
+
+  if (!canSubmit || !submittable || !hasNoPending || !hasTier) {
+    submitCard.style.display = 'none';
+    return;
+  }
+
+  submitCard.style.display = 'block';
+  document.getElementById('submitContent').innerHTML = `
+    <div class="alert alert-info" style="margin-bottom:12px">
+      This task requires <strong>${esc(t.approval_tier)}</strong>-level approval before it can be marked Completed.
+    </div>
+    <div class="detail-row"><span class="dl">Approval Tier</span><span class="dv"><span class="badge ${tierBadgeClass(t.approval_tier)}">${esc(t.approval_tier)}</span></span></div>
+    <div class="detail-row"><span class="dl">Approver</span><span class="dv">${esc(t.current_approver_emp_id || 'Will be auto-assigned')}</span></div>
+    <button class="btn btn-primary btn-block" style="margin-top:14px" onclick="submitForApproval()">
+      Submit for Approval
+    </button>
+  `;
+}
+
+// ── Action panel (for the approver) ───────────────────────────────────────
+function renderActionPanel() {
+  const card = document.getElementById('actionCard');
+  if (!pendingApr) { card.style.display = 'none'; return; }
+
+  const isSelf     = pendingApr.requested_by_emp_id === EMPLOYEE.emp_id;
+  const isMgmtTier = pendingApr.approval_tier === 'Management';
+  const isDesignated = pendingApr.approver_emp_id === EMPLOYEE.emp_id;
+  const isMgmt     = EMPLOYEE.role_code === 'MGMT';
+
+  if (isSelf || (isMgmtTier && !isMgmt) || (!isDesignated && !isMgmt)) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+}
+
+// ── History timeline ───────────────────────────────────────────────────────
+function renderHistory() {
+  // We don't have a direct API for ApprovalHistory per task here, so show approvals records as timeline
+  const ul = document.getElementById('historyTimeline');
+  if (!approvalsData.length) {
+    ul.innerHTML = '<li style="color:var(--text-light);font-size:13px">No history yet.</li>';
+    return;
+  }
+
+  // Sort ascending for timeline
+  const sorted = [...approvalsData].sort((a, b) => new Date(a.request_date) - new Date(b.request_date));
+  ul.innerHTML = sorted.map(a => {
+    const dotClass = { Pending: 'submitted', Approved: 'approved', 'Changes Required': 'changes', Rejected: 'rejected' }[a.status] || 'submitted';
+    const icon     = { submitted: '→', approved: '✓', changes: '↩', rejected: '✕', resubmit: '↻' };
+    return `
+      <li class="tl-item">
+        <div class="tl-dot ${dotClass}">${icon[dotClass] || '·'}</div>
+        <div class="tl-content">
+          <div class="tl-action">
+            <span class="badge ${approvalStatusClass(a.status)}">${esc(a.status)}</span>
+          </div>
+          <div class="tl-meta">
+            <code style="font-size:11px">${esc(a.apr_id)}</code> &nbsp;·&nbsp;
+            Submitted by ${esc(a.requested_by_emp_id)} on ${formatDate(a.request_date)}
+            ${a.decision_date ? ' &nbsp;·&nbsp; Decided ' + formatDate(a.decision_date) : ''}
+          </div>
+          ${a.comments ? `<div class="tl-comments">${esc(a.comments)}</div>` : ''}
+        </div>
+      </li>
+    `;
+  }).join('');
+}
+
+// ── Submit for approval action ─────────────────────────────────────────────
+function submitForApproval() {
+  const btn = document.querySelector('#submitContent .btn-primary');
+  if (btn) { btn.disabled = true; btn.textContent = 'Submitting…'; }
+
+  callServer('requestApproval', SESSION_TOKEN, TASK_ID)
+    .then(() => {
+      showToast('Task submitted for approval.', 'success');
+      loadPage();
+    })
+    .catch(err => {
+      showToast(err.message || 'Failed to submit.', 'error');
+      if (btn) { btn.disabled = false; btn.textContent = 'Submit for Approval'; }
+    });
+}
+
+// ── Submit approval decision ───────────────────────────────────────────────
+function submitDecision(action) {
+  const comments = document.getElementById('actionComments').value;
+  if ((action === 'changes' || action === 'reject') && !comments.trim()) {
+    showToast('Comments are required for this action.', 'error');
+    document.getElementById('actionComments').focus();
+    return;
+  }
+
+  if (!pendingApr) return;
+
+  document.querySelectorAll('#actionCard .btn').forEach(b => b.disabled = true);
+
+  let serverFn;
+  if (action === 'approve')  serverFn = 'approveTask';
+  else if (action === 'changes') serverFn = 'requestChanges';
+  else serverFn = 'rejectApproval';
+
+  callServer(serverFn, SESSION_TOKEN, pendingApr.apr_id, comments)
+    .then(() => {
+      const msgs = { approve: 'Task approved!', changes: 'Changes requested.', reject: 'Approval rejected.' };
+      showToast(msgs[action], 'success');
+      loadPage();
+    })
+    .catch(err => {
+      showToast(err.message || 'Action failed.', 'error');
+      document.querySelectorAll('#actionCard .btn').forEach(b => b.disabled = false);
+    });
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function approvalStatusClass(s) {
+  return { Pending: 'ap-pending', 'N/A': '', Approved: 'ap-approved', 'Changes Required': 'ap-changes', Rejected: 'ap-rejected' }[s] || '';
+}
+function tierBadgeClass(t) {
+  return { Department: 'tier-dept', Management: 'tier-mgmt' }[t] || '';
+}
+function taskStatusClass(s) {
+  return { 'In Review': 'ts-review', 'In Progress': 'ts-progress', Completed: 'ts-completed' }[s] || 'badge';
+}
+function priorityClass(p) {
+  return { Critical: 'p-critical', High: 'p-high', Medium: 'p-medium', Low: 'p-low' }[p] || '';
+}
+function formatDate(v) {
+  if (!v) return '—';
+  try { return new Date(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
+  catch(e) { return String(v); }
+}
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + (type === 'error' ? 'error' : 'success');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+function callServer(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(r => { if (r && r.success) resolve(r.data); else reject(r || {}); })
+      .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
+      [fn](...args);
+  });
+}
+</script>
+</body>
+</html>

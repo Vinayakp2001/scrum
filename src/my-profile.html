@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWMS — My Profile</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:    #1a73e8;
+      --danger:     #d93025;
+      --warning:    #f9ab00;
+      --success:    #188038;
+      --neutral:    #5f6368;
+      --bg:         #f8f9fa;
+      --border:     #dadce0;
+      --text:       #202124;
+      --text-light: #5f6368;
+    }
+
+    body {
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    .page { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
+    .page-title { font-size: 20px; font-weight: 500; margin-bottom: 24px; }
+
+    /* ---- Profile card ---- */
+    .profile-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .profile-header {
+      background: var(--primary);
+      padding: 32px 32px 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 500;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .profile-header-info .name {
+      font-size: 20px;
+      font-weight: 500;
+      color: #fff;
+    }
+    .profile-header-info .designation {
+      font-size: 14px;
+      color: rgba(255,255,255,.8);
+      margin-top: 4px;
+    }
+
+    /* ---- Fields ---- */
+    .profile-body { padding: 28px 32px; }
+    .field-group { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .field-group.single { grid-template-columns: 1fr; }
+
+    .field { }
+    .field-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--text-light);
+      margin-bottom: 4px;
+    }
+    .field-value {
+      font-size: 14px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    /* ---- Badges ---- */
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-active   { background: #e6f4ea; color: var(--success); }
+    .badge-inactive { background: #fce8e6; color: var(--danger); }
+    .badge-on-leave { background: #fef7e0; color: var(--warning); }
+    .badge-mgmt     { background: #e8f0fe; color: var(--primary); }
+    .badge-depthead { background: #e6f4ea; color: var(--success); }
+    .badge-employee { background: #f1f3f4; color: var(--neutral); }
+
+    /* ---- Divider ---- */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    /* ---- Loading / error ---- */
+    .loading, .error-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-light);
+    }
+
+    /* ---- Toast ---- */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #202124;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 4px;
+      font-size: 14px;
+      z-index: 9999;
+      transition: transform .2s;
+      max-width: 400px;
+      text-align: center;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.error { background: var(--danger); }
+  </style>
+</head>
+<body>
+
+<div class="page">
+  <h1 class="page-title">My Profile</h1>
+
+  <div id="profileContainer">
+    <div class="loading">Loading profile…</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const SESSION  = sessionStorage.getItem('cwms_session');
+  const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+
+  const ROLE_LABELS   = { MGMT: 'Management', DEPT_HEAD: 'Department Head', EMPLOYEE: 'Employee' };
+  const STATUS_BADGES = { Active: 'badge-active', Inactive: 'badge-inactive', 'On Leave': 'badge-on-leave' };
+  const ROLE_BADGES   = { MGMT: 'badge-mgmt', DEPT_HEAD: 'badge-depthead', EMPLOYEE: 'badge-employee' };
+
+  document.addEventListener('DOMContentLoaded', loadProfile);
+
+  function callServer(fn, ...args) {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(r => { if (r.success) resolve(r.data); else reject(r); })
+        .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
+        [fn](...args);
+    });
+  }
+
+  function loadProfile() {
+    callServer('getMyProfile', SESSION)
+      .then(renderProfile)
+      .catch(err => {
+        document.getElementById('profileContainer').innerHTML =
+          `<div class="error-state">⚠️ ${escHtml(err.message || 'Failed to load profile.')}</div>`;
+      });
+  }
+
+  function renderProfile(emp) {
+    const initials = (emp.full_name || '?').split(' ')
+      .map(w => w[0]).slice(0, 2).join('').toUpperCase();
+
+    const statusBadge = STATUS_BADGES[emp.employment_status] || 'badge-employee';
+    const roleBadge   = ROLE_BADGES[emp.role_code] || 'badge-employee';
+
+    document.getElementById('profileContainer').innerHTML = `
+      <div class="profile-card">
+        <div class="profile-header">
+          <div class="avatar">${escHtml(initials)}</div>
+          <div class="profile-header-info">
+            <div class="name">${escHtml(emp.full_name)}</div>
+            <div class="designation">${escHtml(emp.designation)}</div>
+          </div>
+        </div>
+
+        <div class="profile-body">
+          <div class="field-group">
+            <div class="field">
+              <div class="field-label">Employee ID</div>
+              <div class="field-value">${escHtml(emp.emp_id)}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Google Email</div>
+              <div class="field-value">${escHtml(emp.google_email)}</div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field">
+              <div class="field-label">Department</div>
+              <div class="field-value">${escHtml(emp.dept_name || emp.dept_id)}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Designation</div>
+              <div class="field-value">${escHtml(emp.designation)}</div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field">
+              <div class="field-label">Role</div>
+              <div class="field-value">
+                <span class="badge ${roleBadge}">${escHtml(ROLE_LABELS[emp.role_code] || emp.role_code)}</span>
+              </div>
+            </div>
+            <div class="field">
+              <div class="field-label">Status</div>
+              <div class="field-value">
+                <span class="badge ${statusBadge}">${escHtml(emp.employment_status)}</span>
+              </div>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <div class="field-group">
+            <div class="field">
+              <div class="field-label">Date Joined</div>
+              <div class="field-value">${escHtml(String(emp.date_joined || '').slice(0, 10) || '—')}</div>
+            </div>
+            <div class="field">
+              <div class="field-label">Last Updated</div>
+              <div class="field-value">${escHtml(String(emp.updated_at || '').slice(0, 16) || '—')}</div>
+            </div>
+          </div>
+
+          ${emp.notes ? `
+          <hr class="divider">
+          <div class="field-group single">
+            <div class="field">
+              <div class="field-label">Notes</div>
+              <div class="field-value">${escHtml(emp.notes)}</div>
+            </div>
+          </div>` : ''}
+        </div>
+      </div>`;
+  }
+
+  let toastTimer;
+  function showToast(msg, isError) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = isError ? 'error show' : 'show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.className = '', 3500);
+  }
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>

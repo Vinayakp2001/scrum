@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Dashboard</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+h2{font-size:15px;font-weight:500;margin-bottom:12px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+/* Stats */
+.stats-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 18px;flex:1;min-width:110px}
+.stat-num{font-size:26px;font-weight:600;line-height:1}
+.stat-label{font-size:12px;color:var(--text-light);margin-top:4px}
+.stat-overdue .stat-num{color:var(--danger)}
+.stat-report-ok .stat-num{color:var(--success)}
+.stat-report-no .stat-num{color:var(--warning)}
+.stat-pending .stat-num{color:var(--primary)}
+
+/* Quick actions */
+.quick-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.btn-warning{background:var(--warning);color:#202124;border-color:var(--warning)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+/* Table */
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:0;margin-bottom:16px;overflow:hidden}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:space-between}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:9px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid #f1f3f4;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+tr.overdue-row td{background:#fff8f7}
+.empty-row td{text-align:center;color:var(--text-light);padding:36px}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-critical{background:#fce8e6;color:#d93025}
+.b-high{background:#fff3e0;color:#e65100}
+.b-medium{background:#e8f0fe;color:#1a73e8}
+.b-low{background:#f1f3f4;color:#5f6368}
+.b-not-started{background:#f1f3f4;color:#5f6368}
+.b-in-progress{background:#e8f0fe;color:#1a73e8}
+.b-on-hold{background:#fff3e0;color:#e65100}
+.b-blocked{background:#fce8e6;color:#d93025}
+.b-in-review{background:#e8f0fe;color:#1a73e8}
+.b-completed{background:#e6f4ea;color:#188038}
+.b-cancelled{background:#f1f3f4;color:#9aa0a6}
+
+/* Progress bar */
+.progress-bar{width:70px;background:var(--border);border-radius:4px;height:6px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:4px}
+.progress-fill{height:100%;background:var(--primary)}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:10px 18px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Loading */
+.loading{text-align:center;padding:36px;color:var(--text-light)}
+.spinner-inline{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.section-sep{border:none;border-top:1px solid var(--border);margin:16px 0}
+</style>
+</head>
+<body>
+<div class="toast-container" id="toastContainer"></div>
+
+<h1>🏠 My Dashboard</h1>
+<p class="subtitle" id="todayLabel">Loading...</p>
+
+<!-- Stats row -->
+<div class="stats-row" id="statsRow">
+  <div class="stat-card"><div class="stat-num" id="statOpen">—</div><div class="stat-label">Open Tasks</div></div>
+  <div class="stat-card stat-overdue"><div class="stat-num" id="statOverdue">—</div><div class="stat-label">Overdue</div></div>
+  <div class="stat-card stat-pending"><div class="stat-num" id="statApprovals">—</div><div class="stat-label">Pending Approvals</div></div>
+  <div class="stat-card" id="reportStatCard"><div class="stat-num" id="statReport">—</div><div class="stat-label">Report Status</div></div>
+</div>
+
+<!-- Quick actions -->
+<div class="quick-actions">
+  <button class="btn btn-primary" onclick="navigate('daily-report')">📋 Submit Daily Report</button>
+  <button class="btn btn-warning" onclick="navigate('raise-ticket')">🚨 Raise Ticket</button>
+  <button class="btn" onclick="navigate('task-create')">➕ Create Task</button>
+  <div style="flex:1"></div>
+  <button class="btn" onclick="loadDashboard()">🔄 Refresh</button>
+</div>
+
+<!-- My tasks table -->
+<div class="card">
+  <div class="card-header">
+    My Tasks
+    <span id="taskCount" style="font-size:12px;color:var(--text-light)"></span>
+  </div>
+  <div class="table-wrap">
+    <div id="tasksBody" class="loading"><span class="spinner-inline"></span>Loading tasks...</div>
+  </div>
+</div>
+
+<script>
+const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
+const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+
+document.addEventListener('DOMContentLoaded', () => {
+  const now = new Date();
+  document.getElementById('todayLabel').textContent =
+    'Welcome, ' + (EMPLOYEE.full_name || '').split(' ')[0] + ' · ' +
+    now.toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  loadDashboard();
+});
+
+function loadDashboard() {
+  document.getElementById('tasksBody').innerHTML =
+    '<div class="loading"><span class="spinner-inline"></span>Loading...</div>';
+
+  google.script.run
+    .withSuccessHandler(renderDashboard)
+    .withFailureHandler(err => showToast(err.message || 'Failed to load dashboard.', 'error'))
+    .getEmployeeDashboard(SESSION_TOKEN);
+}
+
+function renderDashboard(data) {
+  if (!data) return;
+
+  const tasks      = data.my_tasks || [];
+  const openTasks  = tasks.filter(t => !['Completed','Cancelled'].includes(t.status));
+
+  document.getElementById('statOpen').textContent     = openTasks.length;
+  document.getElementById('statOverdue').textContent  = data.overdue_tasks || 0;
+  document.getElementById('statApprovals').textContent = data.pending_approvals || 0;
+
+  const rptCard = document.getElementById('reportStatCard');
+  const rptEl   = document.getElementById('statReport');
+  if (data.today_report_submitted) {
+    rptEl.textContent = '✓';
+    rptCard.className = 'stat-card stat-report-ok';
+    document.getElementById('statReport').title = 'Submitted';
+  } else {
+    rptEl.textContent = '✗';
+    rptCard.className = 'stat-card stat-report-no';
+  }
+
+  // Render tasks table
+  const today = new Date().toISOString().substring(0, 10);
+  document.getElementById('taskCount').textContent = tasks.length + ' total';
+
+  if (tasks.length === 0) {
+    document.getElementById('tasksBody').innerHTML =
+      '<table><tbody><tr class="empty-row"><td colspan="5">No tasks assigned to you yet.</td></tr></tbody></table>';
+    return;
+  }
+
+  const rows = tasks.map(t => {
+    const dl = t.deadline instanceof Date ? fmtDate(t.deadline) : String(t.deadline || '').substring(0, 10);
+    const dlDisplay = fmtDate(t.deadline);
+    const isOverdue = dl && dl < today && !['Completed','Cancelled'].includes(t.status);
+    const statusKey = (t.status || '').toLowerCase().replace(/ /g,'-');
+    const priClass  = { Critical:'b-critical', High:'b-high', Medium:'b-medium', Low:'b-low' }[t.priority] || 'b-low';
+    const pct = parseInt(t.progress_pct) || 0;
+    return `<tr ${isOverdue ? 'class="overdue-row"' : ''}>
+      <td style="font-weight:500">${t.title || '—'}${isOverdue ? ' <span style="color:var(--danger);font-size:11px">⚠ Overdue</span>' : ''}</td>
+      <td><span class="badge ${priClass}">${t.priority || '—'}</span></td>
+      <td><span class="badge b-${statusKey}">${t.status || '—'}</span></td>
+      <td style="color:${isOverdue ? 'var(--danger)' : 'inherit'}">${dlDisplay}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:4px">
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <span style="font-size:11px;color:var(--text-light)">${pct}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tasksBody').innerHTML = `
+    <table>
+      <thead><tr><th>Task</th><th>Priority</th><th>Status</th><th>Deadline</th><th>Progress</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function navigate(page) {
+  // Signal the parent frame to navigate via sidebar
+  try {
+    window.parent.postMessage({ action: 'navigate', page: page }, '*');
+  } catch(e) {
+    showToast('Use the sidebar to navigate to: ' + page, 'success');
+  }
+}
+
+function fmtDate(val) {
+  if (!val) return '—';
+  const d = val instanceof Date ? val : new Date(val);
+  if (isNaN(d)) return String(val).substring(0, 10);
+  return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + (type || 'success');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+</script>
+</body>
+</html>

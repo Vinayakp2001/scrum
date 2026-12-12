@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Tasks</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--warning:#f9ab00;--success:#188038;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.btn-sm{padding:4px 10px;font-size:12px}
+.search{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;width:200px}
+.filter-select{padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.sep{flex:1}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f1f3f4;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+.empty-row td{text-align:center;color:var(--text-light);padding:40px}
+
+/* Status / Priority badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.s-not-started{background:#f1f3f4;color:var(--text-light)}
+.s-in-progress{background:#e8f0fe;color:#1a73e8}
+.s-on-hold    {background:#fce8b2;color:#7a4800}
+.s-blocked    {background:#fad2cf;color:#a50e0e}
+.s-in-review  {background:#e6f4ea;color:#137333}
+.s-completed  {background:#e6f4ea;color:#137333}
+.s-cancelled  {background:#f1f3f4;color:var(--text-light)}
+.p-critical{background:#fad2cf;color:#a50e0e}
+.p-high    {background:#fce8b2;color:#7a4800}
+.p-medium  {background:#e8f0fe;color:#1a73e8}
+.p-low     {background:#f1f3f4;color:var(--text-light)}
+
+/* Progress bar */
+.mini-bar{height:4px;background:#e8eaed;border-radius:2px;margin-top:4px;overflow:hidden}
+.mini-fill{height:100%;background:var(--primary);border-radius:2px}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:580px;max-width:95vw;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.modal-title{font-size:16px;font-weight:500;flex:1}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--text-light)}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+input,select,textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+.range-group{display:flex;align-items:center;gap:10px}
+.range-group input[type=range]{flex:1}
+
+/* Task detail panel */
+.task-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.detail-item{display:flex;flex-direction:column;gap:2px}
+.detail-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light)}
+.detail-value{font-size:13px}
+.full-col{grid-column:1/-1}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:slideIn .2s ease}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.pending-reason-block{display:none;margin-top:8px}
+</style>
+</head>
+<body>
+
+<h1>My Tasks</h1>
+<p class="subtitle" id="pageSubtitle">Tasks assigned to you.</p>
+
+<div class="toolbar">
+  <input class="search" id="searchInput" type="text" placeholder="Search tasks…" oninput="filterTasks()">
+  <select class="filter-select" id="statusFilter" onchange="filterTasks()">
+    <option value="">All Statuses</option>
+    <option>Not Started</option>
+    <option>In Progress</option>
+    <option>On Hold</option>
+    <option>Blocked</option>
+    <option>In Review</option>
+    <option>Completed</option>
+    <option>Cancelled</option>
+  </select>
+  <select class="filter-select" id="priorityFilter" onchange="filterTasks()">
+    <option value="">All Priorities</option>
+    <option>Critical</option>
+    <option>High</option>
+    <option>Medium</option>
+    <option>Low</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn btn-primary" id="newTaskBtn" onclick="goToCreateTask()">+ New Task</button>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>Type</th>
+        <th>Priority</th>
+        <th>Status</th>
+        <th>Progress</th>
+        <th>Deadline</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="taskTbody">
+      <tr class="empty-row"><td colspan="8">Loading tasks…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Update Modal -->
+<div class="modal-overlay" id="updateModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="updateModalTitle">Update Task</span>
+      <button class="modal-close" onclick="closeUpdateModal()">✕</button>
+    </div>
+    <div class="modal-body" id="updateModalBody">
+      <!-- Dynamic content -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeUpdateModal()">Cancel</button>
+      <button class="btn btn-primary" id="updateSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+const ROLE     = EMPLOYEE.role_code || '';
+
+let allTasks = [];
+let activeFn  = null;  // current modal save function
+
+const PENDING_REASONS = [
+  'Client information pending','Client approval pending','Management approval pending',
+  'Technical issue','Resource unavailable','Dependency on another department',
+  'Unclear requirements','Priority changed','Workload issue','Other'
+];
+
+const STATUS_TRANSITIONS = {
+  'Not Started':  ['In Progress'],
+  'In Progress':  ['In Review','Completed','On Hold','Blocked'],
+  'On Hold':      ['In Progress'],
+  'Blocked':      ['In Progress'],
+  'In Review':    ['Completed','In Progress'],
+  'Completed':    [],
+  'Cancelled':    []
+};
+
+// Setup based on role
+if (ROLE === 'MGMT') {
+  document.getElementById('pageSubtitle').textContent = 'All tasks across the company.';
+} else if (ROLE === 'DEPT_HEAD') {
+  document.getElementById('pageSubtitle').textContent = 'All tasks in your department.';
+}
+
+loadTasks();
+
+function loadTasks() {
+  let fn;
+  if (ROLE === 'MGMT')           fn = r => google.script.run.withSuccessHandler(r).getAllTasks(SESSION_TOKEN, {});
+  else if (ROLE === 'DEPT_HEAD') fn = r => google.script.run.withSuccessHandler(r).getDeptTasks(SESSION_TOKEN);
+  else                           fn = r => google.script.run.withSuccessHandler(r).getMyTasks(SESSION_TOKEN);
+
+  fn(function(res) {
+    if (!res.success) { showToast(res.message || 'Failed to load tasks.', 'error'); return; }
+    allTasks = res.data || [];
+    renderTable(allTasks);
+  });
+}
+
+function renderTable(tasks) {
+  const tbody = document.getElementById('taskTbody');
+  if (!tasks.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No tasks found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = tasks.map(t => {
+    const isAssigned = t.assigned_emp_id === EMPLOYEE.emp_id;
+    const isOverdue  = t.deadline && new Date(t.deadline) < new Date() && !['Completed','Cancelled'].includes(t.status);
+    return `
+    <tr>
+      <td><code>${esc(t.tsk_id)}</code></td>
+      <td>
+        <strong>${esc(t.title)}</strong>
+        ${isOverdue ? '<span style="color:var(--danger);font-size:11px;display:block">⚠ Overdue</span>' : ''}
+      </td>
+      <td>${esc(t.task_type)}</td>
+      <td>${priorityBadge(t.priority)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td style="min-width:80px">
+        <span style="font-size:12px">${t.progress_pct||0}%</span>
+        <div class="mini-bar"><div class="mini-fill" style="width:${t.progress_pct||0}%"></div></div>
+      </td>
+      <td style="white-space:nowrap">${esc(t.deadline||'—')}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="openStatusModal('${t.tsk_id}')">Status</button>
+          ${isAssigned ? `<button class="btn btn-sm" onclick="openProgressModal('${t.tsk_id}')">Progress</button>` : ''}
+          ${(ROLE==='MGMT') ? `<button class="btn btn-sm" style="color:var(--danger);border-color:var(--danger)" onclick="openCancelModal('${t.tsk_id}')">Cancel</button>` : ''}
+        </div>
+      </td>
+    </tr>
+    `;
+  }).join('');
+}
+
+function filterTasks() {
+  const q      = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  const prio   = document.getElementById('priorityFilter').value;
+  const f = allTasks.filter(t => {
+    const mq = !q || (t.title + t.tsk_id + (t.cli_id||'')).toLowerCase().includes(q);
+    const ms = !status || t.status === status;
+    const mp = !prio   || t.priority === prio;
+    return mq && ms && mp;
+  });
+  renderTable(f);
+}
+
+/* ---- Status Modal ---- */
+function openStatusModal(taskId) {
+  const task = allTasks.find(t => t.tsk_id === taskId);
+  if (!task) return;
+  const nexts = (STATUS_TRANSITIONS[task.status] || []).filter(s => s !== 'Cancelled');
+  if (!nexts.length) {
+    showToast('No status transitions available from "' + task.status + '".', 'error');
+    return;
+  }
+
+  document.getElementById('updateModalTitle').textContent = 'Change Status — ' + task.tsk_id;
+  document.getElementById('updateModalBody').innerHTML = `
+    <div class="form-group">
+      <label>Current Status</label>
+      <div>${statusBadge(task.status)}</div>
+    </div>
+    <div class="form-group">
+      <label>New Status *</label>
+      <select id="newStatus" onchange="togglePendingReason()">
+        <option value="">— Select —</option>
+        ${nexts.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="pending-reason-block" id="pendingBlock">
+      <div class="form-group">
+        <label>Pending Reason *</label>
+        <select id="pendingReason" onchange="toggleOtherReason()">
+          <option value="">— Select reason —</option>
+          ${PENDING_REASONS.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group" id="otherReasonBlock" style="display:none">
+        <label>Detail *</label>
+        <textarea id="pendingDetail" rows="2" placeholder="Explain the reason…"></textarea>
+      </div>
+    </div>
+  `;
+  activeFn = () => submitStatusChange(taskId);
+  document.getElementById('updateSaveBtn').onclick = activeFn;
+  document.getElementById('updateModal').classList.add('show');
+}
+
+function togglePendingReason() {
+  const val   = document.getElementById('newStatus').value;
+  const block = document.getElementById('pendingBlock');
+  block.style.display = (val === 'On Hold' || val === 'Blocked') ? 'block' : 'none';
+}
+
+function toggleOtherReason() {
+  const val   = document.getElementById('pendingReason').value;
+  const block = document.getElementById('otherReasonBlock');
+  block.style.display = val === 'Other' ? 'block' : 'none';
+}
+
+function submitStatusChange(taskId) {
+  const newStatus = document.getElementById('newStatus').value;
+  if (!newStatus) { showToast('Please select a status.', 'error'); return; }
+
+  let pendingReason = '', pendingDetail = '';
+  if (newStatus === 'On Hold' || newStatus === 'Blocked') {
+    pendingReason = document.getElementById('pendingReason').value;
+    if (!pendingReason) { showToast('Pending reason is required.', 'error'); return; }
+    if (pendingReason === 'Other') {
+      pendingDetail = document.getElementById('pendingDetail').value.trim();
+      if (!pendingDetail) { showToast('Detail is required when reason is "Other".', 'error'); return; }
+    }
+  }
+
+  const btn = document.getElementById('updateSaveBtn');
+  btn.disabled = true;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false;
+      if (!res.success) { showToast(res.message || 'Update failed.', 'error'); return; }
+      showToast('Status updated to "' + newStatus + '".', 'success');
+      closeUpdateModal();
+      loadTasks();
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false;
+      showToast('Error: ' + (err.message || err), 'error');
+    })
+    .changeTaskStatus(SESSION_TOKEN, taskId, newStatus, pendingReason, pendingDetail);
+}
+
+/* ---- Progress Modal ---- */
+function openProgressModal(taskId) {
+  const task = allTasks.find(t => t.tsk_id === taskId);
+  if (!task) return;
+
+  document.getElementById('updateModalTitle').textContent = 'Update Progress — ' + task.tsk_id;
+  document.getElementById('updateModalBody').innerHTML = `
+    <p style="margin-bottom:14px;color:var(--text-light);font-size:13px">${esc(task.title)}</p>
+    <div class="form-group">
+      <label>Progress Percentage</label>
+      <div class="range-group">
+        <input type="range" id="progressRange" min="0" max="100" step="5"
+          value="${task.progress_pct||0}"
+          oninput="document.getElementById('progressVal').textContent=this.value+'%'">
+        <span id="progressVal" style="font-size:14px;font-weight:500;min-width:40px">${task.progress_pct||0}%</span>
+      </div>
+    </div>
+  `;
+  activeFn = () => submitProgressUpdate(taskId);
+  document.getElementById('updateSaveBtn').onclick = activeFn;
+  document.getElementById('updateModal').classList.add('show');
+}
+
+function submitProgressUpdate(taskId) {
+  const pct = parseInt(document.getElementById('progressRange').value, 10);
+  const btn = document.getElementById('updateSaveBtn');
+  btn.disabled = true;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false;
+      if (!res.success) { showToast(res.message || 'Update failed.', 'error'); return; }
+      showToast('Progress updated to ' + pct + '%.', 'success');
+      closeUpdateModal();
+      loadTasks();
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false;
+      showToast('Error: ' + (err.message || err), 'error');
+    })
+    .updateTask(SESSION_TOKEN, taskId, { progress_pct: pct });
+}
+
+/* ---- Cancel Modal (MGMT only) ---- */
+function openCancelModal(taskId) {
+  const task = allTasks.find(t => t.tsk_id === taskId);
+  if (!task) return;
+
+  document.getElementById('updateModalTitle').textContent = 'Cancel Task — ' + task.tsk_id;
+  document.getElementById('updateModalBody').innerHTML = `
+    <p style="margin-bottom:14px;font-size:13px">Cancelling: <strong>${esc(task.title)}</strong></p>
+    <div class="form-group">
+      <label>Cancellation Reason *</label>
+      <textarea id="cancelReason" rows="3" placeholder="Why is this task being cancelled?"></textarea>
+    </div>
+    <p style="font-size:12px;color:var(--text-light)">The task record will be kept. Status will be set to Cancelled.</p>
+  `;
+  activeFn = () => submitCancel(taskId);
+  document.getElementById('updateSaveBtn').style.background = 'var(--danger)';
+  document.getElementById('updateSaveBtn').style.borderColor = 'var(--danger)';
+  document.getElementById('updateSaveBtn').textContent = 'Cancel Task';
+  document.getElementById('updateSaveBtn').onclick = activeFn;
+  document.getElementById('updateModal').classList.add('show');
+}
+
+function submitCancel(taskId) {
+  const reason = document.getElementById('cancelReason').value.trim();
+  if (!reason) { showToast('Cancellation reason is required.', 'error'); return; }
+  const btn = document.getElementById('updateSaveBtn');
+  btn.disabled = true;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false;
+      resetModalBtn();
+      if (!res.success) { showToast(res.message || 'Cancel failed.', 'error'); return; }
+      showToast('Task cancelled.', 'success');
+      closeUpdateModal();
+      loadTasks();
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false;
+      resetModalBtn();
+      showToast('Error: ' + (err.message || err), 'error');
+    })
+    .cancelTask(SESSION_TOKEN, taskId, reason);
+}
+
+function resetModalBtn() {
+  const btn = document.getElementById('updateSaveBtn');
+  btn.style.background   = '';
+  btn.style.borderColor  = '';
+  btn.textContent        = 'Save';
+}
+
+function closeUpdateModal() {
+  document.getElementById('updateModal').classList.remove('show');
+  resetModalBtn();
+}
+
+function goToCreateTask() {
+  // navigate via parent app shell if available, else navigate directly
+  if (window.parent && window.parent.navigate) {
+    window.parent.navigate({ id: 'task-create', page: 'task-create' });
+  } else {
+    showToast('Use the sidebar to navigate to Create Task.', 'error');
+  }
+}
+
+/* Badge helpers */
+function statusBadge(s) {
+  const cls = { 'Not Started':'not-started','In Progress':'in-progress','On Hold':'on-hold',
+    'Blocked':'blocked','In Review':'in-review','Completed':'completed','Cancelled':'cancelled' };
+  return `<span class="badge s-${cls[s]||'not-started'}">${esc(s||'')}</span>`;
+}
+function priorityBadge(p) {
+  return `<span class="badge p-${(p||'low').toLowerCase()}">${esc(p||'')}</span>`;
+}
+
+/* Toast */
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>

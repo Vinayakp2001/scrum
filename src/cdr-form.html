@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raise Cross-Department Request</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px;max-width:720px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:24px}
+
+.card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:24px;margin-bottom:16px}
+.section-title{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--text-light);letter-spacing:.04em;margin-bottom:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.form-row{grid-template-columns:1fr}}
+.form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+label span.req{color:var(--danger)}
+input,select,textarea{
+  padding:8px 12px;border:1px solid var(--border);border-radius:4px;
+  font-size:13px;font-family:inherit;color:var(--text);background:#fff
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+textarea{resize:vertical;min-height:90px}
+input:disabled,select:disabled{background:#f1f3f4;color:var(--text-light)}
+.hint{font-size:11px;color:var(--text-light);margin-top:3px}
+
+/* Related task preview */
+.task-preview{background:#f8f9fa;border:1px solid var(--border);border-radius:4px;padding:10px 12px;font-size:12px;margin-top:4px;display:none}
+.task-preview.show{display:block}
+.task-preview strong{font-size:13px}
+
+/* Alert */
+.alert{padding:12px 16px;border-radius:6px;font-size:13px;margin-bottom:16px}
+.alert-info{background:#e8f0fe;color:#1a73e8}
+
+/* Buttons */
+.btn{padding:9px 20px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover:not(:disabled){background:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover:not(:disabled){background:#1557b0}
+.btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+
+/* Badge */
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500}
+.p-critical{background:#fad2cf;color:#a50e0e}
+.p-high    {background:#fce8b2;color:#7a4800}
+.p-medium  {background:#e8f0fe;color:#1a73e8}
+.p-low     {background:#f1f3f4;color:var(--text-light)}
+
+/* Spinner / toast */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-success{background:var(--success)}
+.toast-error  {background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<h1>Raise Cross-Department Request</h1>
+<p class="subtitle">Formally request work from another department. The receiving department head will accept or reject.</p>
+
+<div class="alert alert-info">
+  CDRs are for work that requires another department's specific expertise. On acceptance, a task is automatically created in the receiving department.
+</div>
+
+<form id="cdrForm" onsubmit="handleSubmit(event)">
+
+  <div class="card">
+    <div class="section-title">Request Details</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Receiving Department <span class="req">*</span></label>
+        <select id="receivingDept" required>
+          <option value="">Select department…</option>
+        </select>
+        <span class="hint">The department you are requesting work from.</span>
+      </div>
+      <div class="form-group">
+        <label>Priority <span class="req">*</span></label>
+        <select id="priority" required>
+          <option value="">Select priority…</option>
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Description <span class="req">*</span></label>
+      <textarea id="description" placeholder="Describe the work you need from the receiving department. Be specific — this becomes the child task description." required></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Deadline <span class="req">*</span></label>
+        <input type="date" id="deadline" required>
+      </div>
+      <div class="form-group">
+        <label>Related Task (optional)</label>
+        <select id="relatedTask">
+          <option value="">None — standalone request</option>
+        </select>
+        <span class="hint">Link this CDR to one of your existing tasks.</span>
+      </div>
+    </div>
+
+    <!-- Related task preview -->
+    <div class="task-preview" id="taskPreview"></div>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" class="btn" onclick="resetForm()">Clear</button>
+    <button type="submit" class="btn btn-primary" id="submitBtn">Submit Request</button>
+  </div>
+</form>
+
+<!-- Success state -->
+<div id="successState" style="display:none" class="card">
+  <div style="text-align:center;padding:20px">
+    <div style="font-size:40px;margin-bottom:12px">✅</div>
+    <div style="font-size:17px;font-weight:500;margin-bottom:6px">CDR Submitted</div>
+    <div id="successCdrId" style="font-size:13px;color:var(--text-light);margin-bottom:16px"></div>
+    <div style="font-size:13px;color:var(--text-light);margin-bottom:20px">
+      The receiving department head has been notified and must respond within 24 hours.
+    </div>
+    <button class="btn btn-primary" onclick="showForm()">Raise Another Request</button>
+    <button class="btn" style="margin-left:8px" onclick="goToCDRManager()">View All CDRs</button>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || '');
+
+const EMPLOYEE = (() => {
+  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
+  catch(e) { return {}; }
+})();
+
+let departments = [];
+let myTasks     = [];
+
+// ── Bootstrap ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Set default deadline to 3 business days from today
+  const d = new Date();
+  d.setDate(d.getDate() + 3);
+  document.getElementById('deadline').value = d.toISOString().split('T')[0];
+
+  loadFormData();
+  document.getElementById('relatedTask').addEventListener('change', previewTask);
+});
+
+function loadFormData() {
+  Promise.all([
+    callServer('getAllDepartments', SESSION_TOKEN),
+    callServer('getMyTasks', SESSION_TOKEN)
+  ]).then(([depts, tasks]) => {
+    departments = depts || [];
+    myTasks     = (tasks || []).filter(t => !['Completed','Cancelled'].includes(t.status));
+
+    populateDeptSelect();
+    populateTaskSelect();
+  }).catch(err => {
+    showToast('Failed to load form data: ' + (err.message || err.error), 'error');
+  });
+}
+
+function populateDeptSelect() {
+  const sel = document.getElementById('receivingDept');
+  sel.innerHTML = '<option value="">Select department…</option>';
+  departments
+    .filter(d => d.dept_id !== EMPLOYEE.dept_id)   // exclude own dept
+    .forEach(d => {
+      const opt = document.createElement('option');
+      opt.value       = d.dept_id;
+      opt.textContent = d.dept_name + ' (' + d.dept_id + ')';
+      sel.appendChild(opt);
+    });
+}
+
+function populateTaskSelect() {
+  const sel = document.getElementById('relatedTask');
+  sel.innerHTML = '<option value="">None — standalone request</option>';
+  myTasks.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value       = t.tsk_id;
+    opt.textContent = t.tsk_id + ' — ' + t.title.substring(0, 60);
+    opt.dataset.task = JSON.stringify(t);
+    sel.appendChild(opt);
+  });
+}
+
+function previewTask() {
+  const sel     = document.getElementById('relatedTask');
+  const preview = document.getElementById('taskPreview');
+  const opt     = sel.options[sel.selectedIndex];
+  if (!sel.value || !opt.dataset.task) {
+    preview.classList.remove('show');
+    return;
+  }
+  const t = JSON.parse(opt.dataset.task);
+  preview.innerHTML = `
+    <strong>${esc(t.title)}</strong>
+    <span class="badge ${priorityClass(t.priority)}" style="margin-left:6px">${esc(t.priority)}</span>
+    <div style="color:var(--text-light);margin-top:4px">
+      Status: ${esc(t.status)} &nbsp;·&nbsp; Deadline: ${formatDate(t.deadline)}
+    </div>
+  `;
+  preview.classList.add('show');
+}
+
+// ── Submit ─────────────────────────────────────────────────────────────────
+function handleSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Submitting…';
+
+  const payload = {
+    receiving_dept_id: document.getElementById('receivingDept').value,
+    description:       document.getElementById('description').value,
+    deadline:          document.getElementById('deadline').value,
+    priority:          document.getElementById('priority').value,
+    related_tsk_id:    document.getElementById('relatedTask').value || ''
+  };
+
+  callServer('createCDR', SESSION_TOKEN, payload)
+    .then(data => {
+      document.getElementById('cdrForm').style.display      = 'none';
+      document.getElementById('successState').style.display = 'block';
+      document.getElementById('successCdrId').textContent   = 'CDR ID: ' + data.cdr_id;
+    })
+    .catch(err => {
+      showToast(err.message || 'Failed to submit CDR.', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Submit Request';
+    });
+}
+
+function resetForm() {
+  document.getElementById('cdrForm').reset();
+  document.getElementById('taskPreview').classList.remove('show');
+  const d = new Date(); d.setDate(d.getDate() + 3);
+  document.getElementById('deadline').value = d.toISOString().split('T')[0];
+}
+
+function showForm() {
+  document.getElementById('cdrForm').style.display      = 'block';
+  document.getElementById('successState').style.display = 'none';
+  resetForm();
+  document.getElementById('submitBtn').disabled = false;
+  document.getElementById('submitBtn').textContent = 'Submit Request';
+}
+
+function goToCDRManager() {
+  if (window.parent && window.parent.loadPage) window.parent.loadPage('cdr-manager');
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function priorityClass(p) {
+  return { Critical:'p-critical', High:'p-high', Medium:'p-medium', Low:'p-low' }[p] || '';
+}
+function formatDate(v) {
+  if (!v) return '—';
+  try { return new Date(v).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }); }
+  catch(e) { return String(v); }
+}
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + (type === 'error' ? 'error' : 'success');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+function callServer(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(r => { if (r && r.success) resolve(r.data); else reject(r || {}); })
+      .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
+      [fn](...args);
+  });
+}
+</script>
+</body>
+</html>

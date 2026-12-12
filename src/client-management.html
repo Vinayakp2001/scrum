@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Management</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--warning:#f9ab00;--success:#188038;
+  --neutral:#5f6368;--bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+/* Toolbar */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text);transition:background .12s}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger:hover{background:#a50e0e}
+.search{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;width:220px}
+.filter-select{padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.sep{flex:1}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+.empty-row td{text-align:center;color:var(--text-light);padding:40px}
+
+/* Status badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-active{background:#e6f4ea;color:#137333}
+.badge-hold{background:#fce8b2;color:#7a4800}
+.badge-churned{background:#fce8b2;color:#7a4800}
+.badge-prospect{background:#e8f0fe;color:#1a73e8}
+
+/* Row actions */
+.row-actions{display:flex;gap:6px}
+.btn-sm{padding:4px 10px;font-size:12px}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:600px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.modal-title{font-size:16px;font-weight:500;flex:1}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--text-light);line-height:1}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+
+/* Form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+input,select,textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+textarea{resize:vertical;min-height:60px}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:slideIn .2s ease}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* Loading */
+.loading{text-align:center;padding:40px;color:var(--text-light)}
+</style>
+</head>
+<body>
+
+<h1>Client Management</h1>
+<p class="subtitle">Manage client accounts, contacts, and assigned departments.</p>
+
+<div class="toolbar">
+  <input class="search" id="searchInput" type="text" placeholder="Search clients…" oninput="filterTable()">
+  <select class="filter-select" id="statusFilter" onchange="filterTable()">
+    <option value="">All Statuses</option>
+    <option>Active</option>
+    <option>On Hold</option>
+    <option>Churned</option>
+    <option>Prospect</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn btn-primary" onclick="openCreateModal()">+ New Client</button>
+</div>
+
+<div class="table-wrap">
+  <table id="clientTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Client Name</th>
+        <th>Contact Person</th>
+        <th>Contact Email</th>
+        <th>Assigned Depts</th>
+        <th>Status</th>
+        <th>Onboarded</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="clientTbody">
+      <tr class="empty-row"><td colspan="8"><div class="loading">Loading clients…</div></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Create / Edit Modal -->
+<div class="modal-overlay" id="clientModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">New Client</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Client Name *</label>
+          <input id="f_client_name" type="text" placeholder="Acme Corporation">
+        </div>
+        <div class="form-group">
+          <label>Contact Person *</label>
+          <input id="f_contact_person" type="text" placeholder="John Smith">
+        </div>
+        <div class="form-group">
+          <label>Contact Email *</label>
+          <input id="f_contact_email" type="email" placeholder="john@acme.com">
+        </div>
+        <div class="form-group">
+          <label>Contact Phone</label>
+          <input id="f_contact_phone" type="text" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label>Client Status</label>
+          <select id="f_client_status">
+            <option>Active</option>
+            <option>Prospect</option>
+            <option>On Hold</option>
+            <option>Churned</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Onboarding Date</label>
+          <input id="f_onboarding_date" type="date">
+        </div>
+        <div class="form-group full">
+          <label>Business Description</label>
+          <textarea id="f_business_description" rows="2" placeholder="Brief description of their business…"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Services Provided (comma-separated)</label>
+          <input id="f_services_provided" type="text" placeholder="SEO, PPC, Web Design">
+        </div>
+        <div class="form-group full">
+          <label>Assigned Department IDs (comma-separated)</label>
+          <input id="f_assigned_dept_ids" type="text" placeholder="DEPT-02, DEPT-03">
+        </div>
+        <div class="form-group full">
+          <label>Internal Notes 🔒</label>
+          <textarea id="f_internal_notes" rows="2" placeholder="Internal notes — not visible to client…"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveClient()">Create Client</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+let allClients = [];
+let editingCliId = null;
+
+// Load on boot
+loadClients();
+
+function loadClients() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) { showToast(res.message || 'Failed to load clients.', 'error'); return; }
+      allClients = res.data || [];
+      renderTable(allClients);
+    })
+    .withFailureHandler(function(err) {
+      showToast('Load error: ' + (err.message || err), 'error');
+    })
+    .getAllClients(SESSION_TOKEN);
+}
+
+function renderTable(clients) {
+  const tbody = document.getElementById('clientTbody');
+  if (!clients.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No clients found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = clients.map(c => `
+    <tr data-id="${c.cli_id}">
+      <td><code>${c.cli_id}</code></td>
+      <td><strong>${esc(c.client_name)}</strong></td>
+      <td>${esc(c.contact_person)}</td>
+      <td><a href="mailto:${esc(c.contact_email)}">${esc(c.contact_email)}</a></td>
+      <td>${esc(c.assigned_dept_ids || '—')}</td>
+      <td>${statusBadge(c.client_status)}</td>
+      <td>${esc(c.onboarding_date || '—')}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-sm" onclick="openEditModal('${c.cli_id}')">Edit</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterTable() {
+  const q      = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  const filtered = allClients.filter(c => {
+    const matchQ      = !q || (c.client_name + c.contact_person + c.contact_email).toLowerCase().includes(q);
+    const matchStatus = !status || c.client_status === status;
+    return matchQ && matchStatus;
+  });
+  renderTable(filtered);
+}
+
+function statusBadge(status) {
+  const map = { Active:'active', 'On Hold':'hold', Churned:'churned', Prospect:'prospect' };
+  return `<span class="badge badge-${map[status]||'active'}">${esc(status||'')}</span>`;
+}
+
+function openCreateModal() {
+  editingCliId = null;
+  clearForm();
+  document.getElementById('modalTitle').textContent = 'New Client';
+  document.getElementById('saveBtn').textContent    = 'Create Client';
+  document.getElementById('f_onboarding_date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('clientModal').classList.add('show');
+}
+
+function openEditModal(cliId) {
+  const c = allClients.find(x => x.cli_id === cliId);
+  if (!c) return;
+  editingCliId = cliId;
+  document.getElementById('modalTitle').textContent = 'Edit Client — ' + c.cli_id;
+  document.getElementById('saveBtn').textContent    = 'Save Changes';
+  document.getElementById('f_client_name').value        = c.client_name || '';
+  document.getElementById('f_contact_person').value     = c.contact_person || '';
+  document.getElementById('f_contact_email').value      = c.contact_email || '';
+  document.getElementById('f_contact_phone').value      = c.contact_phone || '';
+  document.getElementById('f_client_status').value      = c.client_status || 'Active';
+  document.getElementById('f_onboarding_date').value    = c.onboarding_date || '';
+  document.getElementById('f_business_description').value = c.business_description || '';
+  document.getElementById('f_services_provided').value  = c.services_provided || '';
+  document.getElementById('f_assigned_dept_ids').value  = c.assigned_dept_ids || '';
+  document.getElementById('f_internal_notes').value     = '';  // never prefilled from server
+  document.getElementById('clientModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('clientModal').classList.remove('show');
+  editingCliId = null;
+}
+
+function clearForm() {
+  ['f_client_name','f_contact_person','f_contact_email','f_contact_phone',
+   'f_business_description','f_services_provided','f_assigned_dept_ids','f_internal_notes']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f_client_status').value = 'Active';
+}
+
+function saveClient() {
+  const data = {
+    client_name:          document.getElementById('f_client_name').value.trim(),
+    contact_person:       document.getElementById('f_contact_person').value.trim(),
+    contact_email:        document.getElementById('f_contact_email').value.trim(),
+    contact_phone:        document.getElementById('f_contact_phone').value.trim(),
+    client_status:        document.getElementById('f_client_status').value,
+    onboarding_date:      document.getElementById('f_onboarding_date').value,
+    business_description: document.getElementById('f_business_description').value.trim(),
+    services_provided:    document.getElementById('f_services_provided').value.trim(),
+    assigned_dept_ids:    document.getElementById('f_assigned_dept_ids').value.trim(),
+    internal_notes:       document.getElementById('f_internal_notes').value.trim()
+  };
+
+  if (!data.client_name || !data.contact_person || !data.contact_email) {
+    showToast('Client Name, Contact Person, and Contact Email are required.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  if (editingCliId) {
+    google.script.run
+      .withSuccessHandler(handleSaveResult)
+      .withFailureHandler(handleSaveError)
+      .updateClient(SESSION_TOKEN, editingCliId, data);
+  } else {
+    google.script.run
+      .withSuccessHandler(handleSaveResult)
+      .withFailureHandler(handleSaveError)
+      .createClient(SESSION_TOKEN, data);
+  }
+}
+
+function handleSaveResult(res) {
+  document.getElementById('saveBtn').disabled = false;
+  document.getElementById('saveBtn').textContent = editingCliId ? 'Save Changes' : 'Create Client';
+  if (!res.success) {
+    showToast(res.message || 'Save failed.', 'error');
+    return;
+  }
+  showToast(editingCliId ? 'Client updated.' : 'Client created.', 'success');
+  closeModal();
+  loadClients();
+}
+
+function handleSaveError(err) {
+  document.getElementById('saveBtn').disabled = false;
+  document.getElementById('saveBtn').textContent = editingCliId ? 'Save Changes' : 'Create Client';
+  showToast('Error: ' + (err.message || err), 'error');
+}
+
+/* Helpers */
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>

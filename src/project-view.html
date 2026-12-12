@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projects</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--warning:#f9ab00;--success:#188038;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:#1557b0}
+.search{padding:7px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;width:220px}
+.filter-select{padding:7px 10px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit}
+.sep{flex:1}
+
+/* Cards grid */
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.project-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px;cursor:pointer;transition:box-shadow .15s}
+.project-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.card-header{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+.card-id{font-size:11px;color:var(--text-light);font-family:monospace;padding-top:2px}
+.card-name{font-size:15px;font-weight:500;flex:1}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge-planning{background:#e8f0fe;color:#1a73e8}
+.badge-active{background:#e6f4ea;color:#137333}
+.badge-hold{background:#fce8b2;color:#7a4800}
+.badge-completed{background:#e6f4ea;color:#137333}
+.badge-cancelled{background:#fce8b2;color:#7a4800}
+.card-meta{font-size:12px;color:var(--text-light);margin-bottom:12px}
+.progress-bar{height:6px;background:#e8eaed;border-radius:3px;overflow:hidden;margin-bottom:4px}
+.progress-fill{height:100%;background:var(--primary);border-radius:3px;transition:width .3s}
+.progress-label{font-size:11px;color:var(--text-light);margin-bottom:12px}
+.card-footer{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Table (list view) */
+.table-wrap{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:auto;display:none}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:1px solid var(--border);text-align:left}
+td{padding:10px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8f9fa}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:8px;width:640px;max-width:95vw;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-header{padding:20px 24px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.modal-title{font-size:16px;font-weight:500;flex:1}
+.modal-close{border:none;background:none;font-size:20px;cursor:pointer;color:var(--text-light)}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+input,select,textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+textarea{resize:vertical;min-height:60px}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:slideIn .2s ease}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.empty-state{text-align:center;padding:60px 24px;color:var(--text-light)}
+.empty-state .icon{font-size:40px;margin-bottom:12px}
+.loading{text-align:center;padding:60px;color:var(--text-light)}
+</style>
+</head>
+<body>
+
+<h1>Projects</h1>
+<p class="subtitle">View and manage projects across all clients.</p>
+
+<div class="toolbar">
+  <input class="search" id="searchInput" type="text" placeholder="Search projects…" oninput="filterProjects()">
+  <select class="filter-select" id="statusFilter" onchange="filterProjects()">
+    <option value="">All Statuses</option>
+    <option>Planning</option>
+    <option>Active</option>
+    <option>On Hold</option>
+    <option>Completed</option>
+    <option>Cancelled</option>
+  </select>
+  <div class="sep"></div>
+  <button class="btn btn-primary" id="newProjectBtn" onclick="openCreateModal()" style="display:none">+ New Project</button>
+</div>
+
+<div id="projectsContainer">
+  <div class="loading">Loading projects…</div>
+</div>
+
+<!-- Create / Edit Modal -->
+<div class="modal-overlay" id="projectModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">New Project</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Project Name *</label>
+          <input id="f_project_name" type="text" placeholder="Website Redesign Q1">
+        </div>
+        <div class="form-group">
+          <label>Client ID *</label>
+          <select id="f_cli_id"></select>
+        </div>
+        <div class="form-group">
+          <label>Project Status</label>
+          <select id="f_project_status">
+            <option>Planning</option>
+            <option>Active</option>
+            <option>On Hold</option>
+            <option>Completed</option>
+            <option>Cancelled</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Start Date *</label>
+          <input id="f_start_date" type="date">
+        </div>
+        <div class="form-group">
+          <label>Expected Completion *</label>
+          <input id="f_expected_completion" type="date">
+        </div>
+        <div class="form-group full">
+          <label>Description</label>
+          <textarea id="f_description" rows="2" placeholder="Project summary…"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Responsible Dept IDs (comma-separated)</label>
+          <input id="f_responsible_dept_ids" type="text" placeholder="DEPT-02, DEPT-03">
+        </div>
+        <div class="form-group full">
+          <label>Milestones</label>
+          <textarea id="f_milestones" rows="2" placeholder="Key milestones…"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Remaining Deliverables</label>
+          <input id="f_remaining_deliverables" type="text" placeholder="Outstanding deliverables">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveProject()">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+const isMgmt   = EMPLOYEE.role_code === 'MGMT';
+
+let allProjects = [];
+let allClients  = [];
+let editingPrjId = null;
+
+// Show New Project btn only for MGMT
+if (isMgmt) document.getElementById('newProjectBtn').style.display = '';
+
+// Load data
+loadProjects();
+if (isMgmt) loadClientsForDropdown();
+
+function loadProjects() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) { showToast(res.message || 'Failed to load.', 'error'); return; }
+      allProjects = res.data || [];
+      renderProjects(allProjects);
+    })
+    .withFailureHandler(err => showToast('Load error: ' + (err.message || err), 'error'))
+    .getAllActiveProjects(SESSION_TOKEN);
+}
+
+function loadClientsForDropdown() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) return;
+      allClients = res.data || [];
+      const sel = document.getElementById('f_cli_id');
+      sel.innerHTML = '<option value="">— Select Client —</option>' +
+        allClients.map(c => `<option value="${esc(c.cli_id)}">${esc(c.cli_id)} — ${esc(c.client_name)}</option>`).join('');
+    })
+    .getAllClients(SESSION_TOKEN);
+}
+
+function renderProjects(projects) {
+  const container = document.getElementById('projectsContainer');
+  if (!projects.length) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📂</div><p>No projects found.</p></div>';
+    return;
+  }
+  container.innerHTML = '<div class="projects-grid">' +
+    projects.map(p => `
+      <div class="project-card">
+        <div class="card-header">
+          <div>
+            <div class="card-id">${esc(p.prj_id)}</div>
+            <div class="card-name">${esc(p.project_name)}</div>
+          </div>
+          ${statusBadge(p.project_status)}
+        </div>
+        <div class="card-meta">
+          Client: ${esc(p.cli_id)} &nbsp;·&nbsp; Due: ${esc(p.expected_completion || '—')}
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${p.progress_pct||0}%"></div></div>
+        <div class="progress-label">${p.progress_pct||0}% complete</div>
+        <div class="card-footer">
+          ${isMgmt ? `<button class="btn" style="font-size:12px;padding:4px 10px" onclick="openEditModal('${p.prj_id}')">Edit</button>` : ''}
+          <span style="font-size:12px;color:var(--text-light);align-self:center">Depts: ${esc(p.responsible_dept_ids||'—')}</span>
+        </div>
+      </div>
+    `).join('') + '</div>';
+}
+
+function filterProjects() {
+  const q      = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  const filtered = allProjects.filter(p => {
+    const matchQ = !q || (p.project_name + p.cli_id).toLowerCase().includes(q);
+    const matchS = !status || p.project_status === status;
+    return matchQ && matchS;
+  });
+  renderProjects(filtered);
+}
+
+function statusBadge(status) {
+  const map = { Planning:'planning', Active:'active', 'On Hold':'hold', Completed:'completed', Cancelled:'cancelled' };
+  return `<span class="badge badge-${map[status]||'planning'}">${esc(status||'')}</span>`;
+}
+
+function openCreateModal() {
+  editingPrjId = null;
+  clearForm();
+  document.getElementById('modalTitle').textContent = 'New Project';
+  document.getElementById('saveBtn').textContent    = 'Create Project';
+  document.getElementById('f_start_date').value     = new Date().toISOString().slice(0,10);
+  document.getElementById('projectModal').classList.add('show');
+}
+
+function openEditModal(prjId) {
+  const p = allProjects.find(x => x.prj_id === prjId);
+  if (!p) return;
+  editingPrjId = prjId;
+  document.getElementById('modalTitle').textContent         = 'Edit Project — ' + p.prj_id;
+  document.getElementById('saveBtn').textContent            = 'Save Changes';
+  document.getElementById('f_project_name').value           = p.project_name || '';
+  document.getElementById('f_cli_id').value                 = p.cli_id || '';
+  document.getElementById('f_project_status').value         = p.project_status || 'Planning';
+  document.getElementById('f_start_date').value             = p.start_date || '';
+  document.getElementById('f_expected_completion').value    = p.expected_completion || '';
+  document.getElementById('f_description').value            = p.description || '';
+  document.getElementById('f_responsible_dept_ids').value   = p.responsible_dept_ids || '';
+  document.getElementById('f_milestones').value             = p.milestones || '';
+  document.getElementById('f_remaining_deliverables').value = p.remaining_deliverables || '';
+  document.getElementById('projectModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('projectModal').classList.remove('show');
+  editingPrjId = null;
+}
+
+function clearForm() {
+  ['f_project_name','f_description','f_responsible_dept_ids','f_milestones','f_remaining_deliverables']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f_project_status').value = 'Planning';
+  document.getElementById('f_expected_completion').value = '';
+}
+
+function saveProject() {
+  const data = {
+    project_name:           document.getElementById('f_project_name').value.trim(),
+    cli_id:                 document.getElementById('f_cli_id').value,
+    project_status:         document.getElementById('f_project_status').value,
+    start_date:             document.getElementById('f_start_date').value,
+    expected_completion:    document.getElementById('f_expected_completion').value,
+    description:            document.getElementById('f_description').value.trim(),
+    responsible_dept_ids:   document.getElementById('f_responsible_dept_ids').value.trim(),
+    milestones:             document.getElementById('f_milestones').value.trim(),
+    remaining_deliverables: document.getElementById('f_remaining_deliverables').value.trim()
+  };
+
+  if (!data.project_name || !data.start_date || !data.expected_completion) {
+    showToast('Project Name, Start Date, and Expected Completion are required.', 'error');
+    return;
+  }
+  if (!editingPrjId && !data.cli_id) {
+    showToast('Please select a client.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('saveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  if (editingPrjId) {
+    google.script.run
+      .withSuccessHandler(handleSaveResult)
+      .withFailureHandler(handleSaveError)
+      .updateProject(SESSION_TOKEN, editingPrjId, data);
+  } else {
+    google.script.run
+      .withSuccessHandler(handleSaveResult)
+      .withFailureHandler(handleSaveError)
+      .createProject(SESSION_TOKEN, data);
+  }
+}
+
+function handleSaveResult(res) {
+  document.getElementById('saveBtn').disabled = false;
+  document.getElementById('saveBtn').textContent = editingPrjId ? 'Save Changes' : 'Create Project';
+  if (!res.success) { showToast(res.message || 'Save failed.', 'error'); return; }
+  showToast(editingPrjId ? 'Project updated.' : 'Project created.', 'success');
+  closeModal();
+  loadProjects();
+}
+
+function handleSaveError(err) {
+  document.getElementById('saveBtn').disabled = false;
+  document.getElementById('saveBtn').textContent = editingPrjId ? 'Save Changes' : 'Create Project';
+  showToast('Error: ' + (err.message || err), 'error');
+}
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>

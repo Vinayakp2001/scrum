@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raise Ticket</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
+  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
+}
+body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
+h1{font-size:20px;font-weight:500;margin-bottom:4px}
+.subtitle{color:var(--text-light);font-size:13px;margin-bottom:24px}
+
+.form-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:24px;max-width:640px}
+.section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:500;color:var(--text-light)}
+label .req{color:var(--danger)}
+input,select,textarea{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-color:transparent}
+textarea{resize:vertical;min-height:80px}
+
+.info-box{background:#e8f0fe;border:1px solid #c5d9f8;border-radius:6px;padding:12px 14px;font-size:12px;color:#1a73e8;margin-bottom:20px}
+.info-box strong{display:block;margin-bottom:4px}
+
+.btn{padding:8px 20px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--bg)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger:hover{background:#a50e0e}
+.btn-danger:disabled{background:#f4a0a0;border-color:#f4a0a0;cursor:default}
+.form-actions{display:flex;gap:10px;align-items:center;padding-top:4px}
+.form-error{color:var(--danger);font-size:12px;margin-left:auto}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<h1>Raise Issue Ticket</h1>
+<p class="subtitle">Formally escalate a blocker or issue that requires intervention.</p>
+
+<div class="info-box">
+  <strong>When to raise a ticket</strong>
+  Use this form when a task is blocked and you need a dept head or management to intervene.
+  Setting a task to "Blocked" status is separate — this is a formal escalation with tracking.
+</div>
+
+<div class="form-card">
+  <div class="section-title">Issue Details</div>
+  <div class="form-grid">
+    <div class="form-group full">
+      <label>Linked Task <span class="req">*</span></label>
+      <select id="f_tsk_id">
+        <option value="">Loading your tasks…</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Issue Category <span class="req">*</span></label>
+      <select id="f_issue_category">
+        <option value="">— Select —</option>
+        <option>Technical Blocker</option>
+        <option>Client Dependency</option>
+        <option>Resource Unavailability</option>
+        <option>Unclear Requirements</option>
+        <option>Cross-Department Dependency</option>
+        <option>Tool / Access Issue</option>
+        <option>Process Gap</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Priority <span class="req">*</span></label>
+      <select id="f_priority">
+        <option value="">— Select —</option>
+        <option>Critical</option>
+        <option>High</option>
+        <option>Medium</option>
+        <option>Low</option>
+      </select>
+    </div>
+    <div class="form-group full">
+      <label>Description <span class="req">*</span> <span style="font-weight:400;color:var(--text-light)">(🔒 Internal only)</span></label>
+      <textarea id="f_description" rows="4" placeholder="Describe the issue in detail. What is blocked? What have you tried? What do you need?"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Suggested Resolver</label>
+      <select id="f_resolver">
+        <option value="">— Auto / None —</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-danger" id="raiseBtn" onclick="raiseTicket()">Raise Ticket</button>
+    <span class="form-error" id="formError"></span>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
+  ? window.parent.SESSION_TOKEN
+  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+
+const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+const ROLE     = EMPLOYEE.role_code || '';
+
+loadTasks();
+loadResolvers();
+
+function loadTasks() {
+  const loadFn = ROLE === 'MGMT'
+    ? (cb) => google.script.run.withSuccessHandler(cb).getAllTasks(SESSION_TOKEN, {})
+    : ROLE === 'DEPT_HEAD'
+      ? (cb) => google.script.run.withSuccessHandler(cb).getDeptTasks(SESSION_TOKEN)
+      : (cb) => google.script.run.withSuccessHandler(cb).getMyTasks(SESSION_TOKEN);
+
+  loadFn(function(res) {
+    if (!res.success) return;
+    const active = (res.data || []).filter(t => !['Completed','Cancelled'].includes(t.status));
+    const sel = document.getElementById('f_tsk_id');
+    sel.innerHTML = '<option value="">— Select task —</option>' +
+      active.map(t => `<option value="${esc(t.tsk_id)}">${esc(t.tsk_id)} — ${esc(t.title)}</option>`).join('');
+  });
+}
+
+function loadResolvers() {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) return;
+      const resolvers = (res.data || []).filter(e => e.role_code !== 'EMPLOYEE' && e.employment_status === 'Active');
+      const sel = document.getElementById('f_resolver');
+      sel.innerHTML = '<option value="">— Auto / None —</option>' +
+        resolvers.map(e => `<option value="${esc(e.emp_id)}">${esc(e.full_name)} (${esc(e.role_code)})</option>`).join('');
+    })
+    .getAllEmployees(SESSION_TOKEN);
+}
+
+function raiseTicket() {
+  const data = {
+    tsk_id:                   document.getElementById('f_tsk_id').value,
+    issue_category:           document.getElementById('f_issue_category').value,
+    priority:                 document.getElementById('f_priority').value,
+    description:              document.getElementById('f_description').value.trim(),
+    assigned_resolver_emp_id: document.getElementById('f_resolver').value
+  };
+
+  if (!data.tsk_id || !data.issue_category || !data.priority || !data.description) {
+    document.getElementById('formError').textContent = 'Task, Category, Priority and Description are required.';
+    return;
+  }
+  document.getElementById('formError').textContent = '';
+
+  const btn = document.getElementById('raiseBtn');
+  btn.disabled = true; btn.textContent = 'Raising…';
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false; btn.textContent = 'Raise Ticket';
+      if (!res.success) { document.getElementById('formError').textContent = res.message || 'Failed.'; return; }
+      showToast('Ticket ' + res.data.tkt_id + ' raised!', 'success');
+      resetForm();
+    })
+    .withFailureHandler(function(err) {
+      btn.disabled = false; btn.textContent = 'Raise Ticket';
+      document.getElementById('formError').textContent = 'Error: ' + (err.message || err);
+    })
+    .raiseTicket(SESSION_TOKEN, data);
+}
+
+function resetForm() {
+  document.getElementById('f_tsk_id').value          = '';
+  document.getElementById('f_issue_category').value  = '';
+  document.getElementById('f_priority').value        = '';
+  document.getElementById('f_description').value     = '';
+  document.getElementById('f_resolver').value        = '';
+}
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWMS — Account Inactive</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --warning:    #f9ab00;
+      --neutral:    #5f6368;
+      --bg:         #f8f9fa;
+      --surface:    #ffffff;
+      --border:     #dadce0;
+      --text:       #202124;
+      --text-light: #5f6368;
+    }
+
+    body {
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    }
+
+    .icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #fef7e0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+    }
+
+    .icon svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--warning);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 14px;
+      color: var(--text-light);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .name-box {
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--text);
+      margin: 16px 0 24px;
+    }
+
+    .btn-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 14px;
+      color: #1a73e8;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    .footer {
+      font-size: 12px;
+      color: var(--text-light);
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="icon">
+    <!-- Warning / person-off icon -->
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+    </svg>
+  </div>
+
+  <h1>Account Inactive</h1>
+  <p>Your CWMS account has been deactivated.</p>
+
+  <div class="name-box" id="nameDisplay">—</div>
+
+  <p>
+    If you believe this is a mistake or need your account reinstated,
+    please contact your CWMS administrator.
+  </p>
+
+  <button class="btn-link" onclick="signOut()">Sign in with a different account</button>
+
+  <hr>
+  <p class="footer">CWMS — Company Work Management System</p>
+</div>
+
+<script>
+  // Display the employee name if stored during login (optional — set before redirect)
+  (function() {
+    const name = sessionStorage.getItem('cwms_inactive_name');
+    if (name) {
+      document.getElementById('nameDisplay').textContent = name;
+      sessionStorage.removeItem('cwms_inactive_name');
+    } else {
+      document.getElementById('nameDisplay').style.display = 'none';
+    }
+  })();
+
+  function signOut() {
+    // Clear session data and redirect to login for a fresh start
+    sessionStorage.clear();
+    window.location.reload();
+  }
+</script>
+
+</body>
+</html>

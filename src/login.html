@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWMS — Sign In</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Google Sans', Roboto, Arial, sans-serif;
+      background: #f8f9fa;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #202124;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    }
+    .logo { font-size: 13px; font-weight: 500; color: #5f6368; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { font-size: 24px; font-weight: 400; color: #202124; margin-bottom: 16px; }
+    p { font-size: 14px; color: #5f6368; line-height: 1.6; margin-bottom: 24px; }
+    .spinner-wrap { display: flex; justify-content: center; align-items: center; gap: 10px; color: #5f6368; font-size: 14px; }
+    .spinner { width: 20px; height: 20px; border: 2px solid #dadce0; border-top-color: #1a73e8; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="card">
+  <p class="logo">CWMS</p>
+  <h1>Signing you in…</h1>
+  <p>Google is verifying your account. You will be redirected automatically.</p>
+  <div class="spinner-wrap">
+    <div class="spinner"></div>
+    <span>Please wait…</span>
+  </div>
+</div>
+<script>
+  // This page should never be shown directly — Apps Script handles auth
+  // before doGet() runs. If you see this, reload the page.
+  setTimeout(function() { window.location.reload(); }, 3000);
+</script>
+</body>
+</html>
