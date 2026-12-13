@@ -191,6 +191,20 @@ Management can add clients to the system and create projects linked to those cli
 
 ---
 
+### Project Financials (CRM)
+
+Department Heads and Management can track the financial side of each project from the **Project Financials** page.
+
+**Milestones** — optional progress checkpoints for a project. Each milestone carries a weight percentage (e.g. 25% of the project). As milestones are completed, the project's overall progress updates automatically. Department Heads create and complete milestones for their own projects.
+
+**Expenses** — line items recording what has been spent on a project (travel, software, materials, etc.). Department Heads log expenses; Management can remove them. The page always shows the agreed contract price, total expenses, and the resulting net margin.
+
+**Invoices** — Management raises invoices against a project and sends them to the client by email. Department Heads can also raise an invoice, but it goes into a "Pending Approval" state until Management approves it. Once approved, Management sends the invoice as a formatted HTML email directly to the client contact on file.
+
+Management also has an **Invoices** page showing all invoices across every project, with status filters and the ability to approve, send, and mark invoices as paid.
+
+---
+
 ## A Typical Day or Week
 
 ### If you are an Employee

@@ -8,7 +8,7 @@ An internal work management web app built entirely on Google's free infrastructu
 
 | Resource | URL |
 |---|---|
-| Web App | https://script.google.com/macros/s/AKfycbz3HaeRj-QU7fybfha-139WRUe_hQ7rqcte9Xe3Juxd0TMfrP58S3Lg97fp3N0G1NEVAQ/exec |
+| Web App (v16) | https://script.google.com/macros/s/AKfycbz3HaeRj-QU7fybfha-139WRUe_hQ7rqcte9Xe3Juxd0TMfrP58S3Lg97fp3N0G1NEVAQ/exec |
 | Spreadsheet (database) | https://docs.google.com/spreadsheets/d/1Snd5dA4EXaaiMRAwpmpHBnx57V39XEiXiobIClHJ5Bo/edit |
 | Apps Script Editor | https://script.google.com/home/projects/128lOm3BH4O33gBg26nVYvQS_REgW4hy9Z0yamGGAT03kFsCKe8cHTct2/edit |
 
@@ -19,8 +19,8 @@ An internal work management web app built entirely on Google's free infrastructu
 | Role | Access |
 |---|---|
 | `EMPLOYEE` | Own tasks, daily reports, issue tickets |
-| `DEPT_HEAD` | Employee access + team roster, dept dashboard, sprint planning, CDR management, approvals queue |
-| `MGMT` | Full access across all departments, client management, company-wide dashboard |
+| `DEPT_HEAD` | Employee access + team roster, dept dashboard, sprint planning, CDR management, approvals queue, project financials |
+| `MGMT` | Full access across all departments, client management, company-wide dashboard, CRM (invoices, all project financials) |
 
 ---
 
@@ -51,6 +51,7 @@ An internal work management web app built entirely on Google's free infrastructu
 | 10 | **Dashboards** | Role-specific views: employee portal, dept dashboard, management company-wide view. |
 | 11 | **Notifications** | Email notifications via Gmail. Batch processed hourly, quota-managed. |
 | 12 | **Automation** | 6 scheduled triggers: overdue checks, missing report reminders, weekly summary, dashboard cache refresh, monthly archive. |
+| 13 | **CRM** | Per-project financial tracking: milestones with progress, expense line items, invoicing with HTML email delivery. Dept heads manage their own projects; Management approves and sends invoices. |
 
 ---
 
@@ -58,9 +59,9 @@ An internal work management web app built entirely on Google's free infrastructu
 
 | Layer | Technology |
 |---|---|
-| Backend | Google Apps Script (V8 runtime), 19 `.gs` files |
-| Frontend | Apps Script HTML Service, 23 `.html` files |
-| Database | Google Sheets, 17 sheets in one spreadsheet |
+| Backend | Google Apps Script (V8 runtime), 20 `.gs` files |
+| Frontend | Apps Script HTML Service, 25 `.html` files |
+| Database | Google Sheets, 20 sheets in one spreadsheet |
 | Auth | Apps Script `USER_ACCESSING` mode — Google handles OAuth before `doGet()` runs |
 | Email | `MailApp` (100/day on personal Gmail, 1,500/day on Workspace) |
 | Storage | Google Drive (client folders) |
@@ -77,7 +78,7 @@ cwms/
 │   ├── Config.gs               — all constants (sheet names, roles, statuses)
 │   ├── Utils.gs                — shared helpers (ID generation, date utils, response envelopes)
 │   ├── Seed.gs                 — seeds departments and config defaults
-│   ├── Setup.gs                — creates all 17 sheets with headers
+│   ├── Setup.gs                — creates all 20 sheets with headers
 │   ├── Auth.gs                 — session management, RBAC permission matrix
 │   ├── Employees.gs            — employee CRUD
 │   ├── Clients.gs              — client CRUD, Drive folder creation
@@ -93,7 +94,8 @@ cwms/
 │   ├── Dashboard.gs            — dashboard data aggregation
 │   ├── Notifications.gs        — email queue and dispatch
 │   ├── Triggers.gs             — all 6 time-based trigger functions
-│   └── [23 .html files]        — one per page/module
+│   ├── CRM.gs                  — CRM: milestones, financials, invoices, HTML invoice email
+│   └── [25 .html files]        — one per page/module
 ├── setup/
 │   ├── 00-dev-environment.md   — dev setup guide
 │   ├── 01-sheet-headers.md     — sheet column headers reference
@@ -132,13 +134,15 @@ npm run deploy   # create a new deployment version
 
 Run these from the Apps Script editor after the first `push`:
 
-1. Run `runFullSetup()` — creates all 17 sheets, seeds departments and config defaults.
+1. Run `runFullSetup()` — creates all 20 sheets, seeds departments and config defaults.
 2. Run `seedFirstEmployee()` — creates `EMP-001` as the first `MGMT` user.
 3. In the **Config** sheet, set `DEFAULT_MGMT_OVERSIGHT_EMP_ID = EMP-001`.
 4. Run `setupTriggers()` — registers all 6 time-based triggers.
 5. Deploy as Web App:
    - **Execute as:** User accessing the web app
    - **Access:** Anyone with a Google account
+
+> For existing deployments upgrading to include CRM: run `createCrmSheets()` instead of `runFullSetup()` to add only the 3 new sheets without touching existing data.
 
 ---
 
@@ -158,6 +162,7 @@ Run these from the Apps Script editor after the first `push`:
 | 10 | Dashboards | ✅ Complete |
 | 11 | Notifications and email | ✅ Complete |
 | 12 | Automation and scheduled triggers | ✅ Complete |
+| 13 | CRM — milestones, financials, invoices | ✅ Complete |
 
 ---
 

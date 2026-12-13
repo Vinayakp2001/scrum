@@ -8,8 +8,8 @@
 
 Before deploying to production, confirm all items below:
 
-- [ ] All Phases 0–11 are implemented and passing tests in the development spreadsheet
-- [ ] Production Google Spreadsheet is created with all 17 sheets and correct headers
+- [ ] All Phases 0–12 are implemented and passing tests in the development spreadsheet
+- [ ] Production Google Spreadsheet is created with all 20 sheets and correct headers
 - [ ] `SPREADSHEET_ID` Script Property updated to production spreadsheet ID
 - [ ] All employees added to the Employees sheet with correct `role_code` values
 - [ ] Default management employee set: `DEFAULT_MGMT_OVERSIGHT_EMP_ID` in Config sheet
@@ -67,7 +67,7 @@ In Apps Script editor → **Project Settings** → **Script Properties**, confir
 ## 3. Testing Checklist by Phase
 
 ### Phase 0 — Foundation
-- [ ] All 17 sheets exist with correct headers
+- [ ] All 20 sheets exist with correct headers (17 core + 3 CRM: ProjectMilestones, ProjectFinancials, Invoices)
 - [ ] `generateId()` produces sequential IDs (run 5 times on Tasks — expect TSK-0001 to TSK-0005)
 - [ ] Departments sheet has DEPT-01 through DEPT-04
 - [ ] Config sheet has all default keys
@@ -133,6 +133,19 @@ In Apps Script editor → **Project Settings** → **Script Properties**, confir
 - [ ] `processPendingNotifications()` sends emails and marks rows as Sent
 - [ ] When quota = 0, rows are marked QuotaFallback (not Failed)
 - [ ] All 6 triggers run successfully (check execution logs after 24 hours)
+
+### Phase 13 — CRM
+- [ ] Dept Head can create a milestone for a project in their department
+- [ ] Completing a milestone recalculates project `progress_pct`
+- [ ] Dept Head can add an expense line item
+- [ ] Management can set `agreed_price` via `setProjectFinancials()`
+- [ ] Project Financials page shows agreed price, total expenses, and net margin correctly
+- [ ] Dept Head raises an invoice → status is `Pending Approval`
+- [ ] Management raises an invoice → status is `Draft`
+- [ ] Management approves a Pending Approval invoice → moves to `Draft`
+- [ ] Management sends a Draft invoice → HTML email delivered to client contact, status → `Sent`
+- [ ] Management marks a Sent invoice as Paid → status → `Paid`
+- [ ] Dept Head cannot access invoices for a project in another department (returns FORBIDDEN)
 
 ---
 

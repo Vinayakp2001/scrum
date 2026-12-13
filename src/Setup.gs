@@ -93,6 +93,44 @@ const SHEET_HEADERS = {
 };
 
 /**
+ * Creates only the 3 new CRM sheets.
+ * Run this once after the initial 17 sheets already exist.
+ */
+function createCrmSheets() {
+  const ss = getSpreadsheet();
+  const CRM_SHEETS = {
+    ProjectMilestones: [
+      'mst_id','prj_id','dept_id','title','description','weight_pct','status',
+      'completed_by_emp_id','completed_at','created_by_emp_id','created_at','updated_at'
+    ],
+    ProjectFinancials: [
+      'fin_id','prj_id','agreed_price','currency','expenses','notes',
+      'created_by_emp_id','created_at','updated_at'
+    ],
+    Invoices: [
+      'inv_id','prj_id','cli_id','raised_by_emp_id','approved_by_emp_id',
+      'invoice_date','due_date','amount','description','milestones_included',
+      'status','sent_at','payment_received_at','notes','created_at','updated_at'
+    ]
+  };
+
+  for (const [sheetName, headers] of Object.entries(CRM_SHEETS)) {
+    let sheet = ss.getSheetByName(sheetName);
+    if (!sheet) {
+      sheet = ss.insertSheet(sheetName);
+      console.log('[Setup] Created sheet: ' + sheetName);
+    } else {
+      console.log('[Setup] Sheet already exists, updating headers: ' + sheetName);
+    }
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+
+  console.log('[Setup] CRM sheets done. Total sheets: ' + ss.getSheets().length);
+}
+
+/**
  * MASTER SETUP FUNCTION — run this once from Apps Script editor.
  * Does everything: sets Script Property, creates all sheets, seeds data.
  */

@@ -137,3 +137,29 @@ Row 1, columns A–D.
 cache_key | cache_value | computed_at | valid_until
 ```
 Row 1, columns A–D.
+
+---
+
+## ProjectMilestones
+```
+mst_id | prj_id | dept_id | title | description | weight_pct | status | completed_by_emp_id | completed_at | created_by_emp_id | created_at | updated_at
+```
+Row 1, columns A–L.
+
+---
+
+## ProjectFinancials
+```
+fin_id | prj_id | agreed_price | currency | expenses | notes | created_by_emp_id | created_at | updated_at
+```
+Row 1, columns A–I.
+`expenses` stores a JSON array of line items: `[{category, description, amount, date, added_by_emp_id}]`
+
+---
+
+## Invoices
+```
+inv_id | prj_id | cli_id | raised_by_emp_id | approved_by_emp_id | invoice_date | due_date | amount | description | milestones_included | status | sent_at | payment_received_at | notes | created_at | updated_at
+```
+Row 1, columns A–P.
+`milestones_included` stores a JSON array of `mst_id` values covered by this invoice.
