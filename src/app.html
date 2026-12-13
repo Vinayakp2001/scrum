@@ -168,6 +168,52 @@
     .welcome-pane p { font-size: 14px; }
 
     /* ============================================================
+       Hamburger button — hidden on desktop
+       ============================================================ */
+    .btn-hamburger {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 4px 8px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       Mobile breakpoint
+       ============================================================ */
+    @media (max-width: 768px) {
+      .btn-hamburger { display: block; }
+
+      .sidebar {
+        position: fixed;
+        top: 56px;
+        left: 0;
+        height: calc(100% - 56px);
+        z-index: 200;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 2px 0 8px rgba(0,0,0,0.15);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-overlay {
+        display: none;
+        position: fixed;
+        inset: 56px 0 0 0;
+        background: rgba(0,0,0,0.3);
+        z-index: 199;
+      }
+
+      .sidebar-overlay.show { display: block; }
+    }
+
+    /* ============================================================
        Loading spinner
        ============================================================ */
     .spinner-overlay {
@@ -204,6 +250,7 @@
 
 <!-- Top bar -->
 <div class="topbar">
+  <button class="btn-hamburger" onclick="toggleSidebar()" id="hamburgerBtn">☰</button>
   <div class="topbar-logo">CWMS</div>
   <div class="topbar-sep"></div>
   <div class="topbar-user" id="topbarUser"></div>
@@ -215,6 +262,7 @@
 <div class="shell">
 
   <!-- Sidebar -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
   <nav class="sidebar" id="sidebar">
     <!-- nav items injected by JS based on role -->
   </nav>
@@ -231,6 +279,19 @@
 </div>
 
 <script>
+  /* ==================================================================
+   * Mobile sidebar functions
+   * ================================================================== */
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  }
+
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('show');
+  }
+
   /* ==================================================================
    * Constants & helpers
    * ================================================================== */
@@ -323,6 +384,8 @@
   let activeNavId = null;
 
   function navigate(item) {
+    closeSidebar(); // close sidebar on mobile after nav tap
+
     // Update active state
     if (activeNavId) {
       const prev = document.getElementById('nav-' + activeNavId);
