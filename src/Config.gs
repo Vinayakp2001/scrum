@@ -25,7 +25,10 @@ const SHEET_NAMES = {
   SPRINT_TASKS:         'SprintTasks',
   NOTIFICATIONS_QUEUE:  'NotificationsQueue',
   CONFIG:               'Config',
-  CACHE:                'Cache'
+  CACHE:                'Cache',
+  PROJECT_MILESTONES:   'ProjectMilestones',
+  PROJECT_FINANCIALS:   'ProjectFinancials',
+  INVOICES:             'Invoices'
 };
 
 // ---------------------------------------------------------------------------
@@ -153,7 +156,30 @@ const ID_CONFIG = {
   APPROVAL_HISTORY:    { prefix: 'APH-',  digits: 4 },
   CROSS_DEPT_REQUESTS: { prefix: 'CDR-',  digits: 3 },
   WEEKLY_SPRINTS:      { prefix: 'SPR-',  digits: 3 },
-  NOTIFICATIONS_QUEUE: { prefix: 'NTF-',  digits: 4 }
+  NOTIFICATIONS_QUEUE: { prefix: 'NTF-',  digits: 4 },
+  PROJECT_MILESTONES:  { prefix: 'MST-',  digits: 3 },
+  PROJECT_FINANCIALS:  { prefix: 'FIN-',  digits: 3 },
+  INVOICES:            { prefix: 'INV-',  digits: 3 }
+};
+
+// ---------------------------------------------------------------------------
+// MILESTONE STATUS VALUES
+// ---------------------------------------------------------------------------
+const MILESTONE_STATUS = {
+  PENDING:     'Pending',
+  IN_PROGRESS: 'In Progress',
+  COMPLETED:   'Completed'
+};
+
+// ---------------------------------------------------------------------------
+// INVOICE STATUS VALUES
+// ---------------------------------------------------------------------------
+const INVOICE_STATUS = {
+  DRAFT:            'Draft',
+  PENDING_APPROVAL: 'Pending Approval',
+  SENT:             'Sent',
+  PAID:             'Paid',
+  OVERDUE:          'Overdue'
 };
 
 // ---------------------------------------------------------------------------
@@ -172,6 +198,7 @@ const CONFIG_DEFAULTS = [
   { key: 'SESSION_EXPIRY_HOURS',           value: '8',                                   description: 'Session token lifetime in hours' },
   { key: 'GOOGLE_CLIENT_ID',               value: '7624272042-t5b6nu9pesu3hur8b60g802rg028gjbk.apps.googleusercontent.com', description: 'GIS OAuth Client ID' },
   { key: 'SYSTEM_VERSION',                 value: '1.0.0',                               description: 'Deployed system version' },
+  { key: 'PAYMENT_INSTRUCTIONS',          value: 'Please transfer payment to the account details shared separately. Reference your invoice number in the transfer description.', description: 'Static payment instructions shown on invoice emails' },
   { key: 'APPROVAL_TIER_RULES',            value: JSON.stringify([
       { condition: 'task_type=Internal AND priority=Low',      tier: 'None' },
       { condition: 'task_type=Internal AND priority=Medium',   tier: 'None' },

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Project Financials</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #1a73e8; --danger: #d93025; --success: #188038;
+      --warning: #f9ab00; --neutral: #5f6368;
+      --bg: #f8f9fa; --border: #dadce0; --text: #202124; --text-light: #5f6368;
+    }
+    body { font-family: 'Google Sans', Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; padding: 24px; }
+
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 { font-size: 22px; font-weight: 600; }
+    .page-header p  { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+
+    /* Project selector */
+    .project-selector { display: flex; gap: 10px; margin-bottom: 24px; align-items: center; flex-wrap: wrap; }
+    .project-selector select { flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; font-family: inherit; }
+    .btn { padding: 8px 16px; border-radius: 4px; font-size: 14px; font-family: inherit; cursor: pointer; border: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1557b0; }
+    .btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--bg); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+
+    /* Summary cards */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; }
+    .card-label { font-size: 12px; color: var(--text-light); text-transform: uppercase; letter-spacing: .05em; }
+    .card-value { font-size: 24px; font-weight: 600; margin-top: 6px; }
+    .card-value.green  { color: var(--success); }
+    .card-value.red    { color: var(--danger); }
+    .card-value.blue   { color: var(--primary); }
+    .card-value.orange { color: var(--warning); }
+
+    /* Sections */
+    .section { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-header h2 { font-size: 16px; font-weight: 600; }
+
+    /* Milestones */
+    .milestone-list { display: flex; flex-direction: column; gap: 10px; }
+    .milestone-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+    .milestone-info { flex: 1; }
+    .milestone-title { font-weight: 500; font-size: 14px; }
+    .milestone-meta  { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+    .milestone-bar-wrap { width: 100px; height: 6px; background: var(--border); border-radius: 3px; flex-shrink: 0; }
+    .milestone-bar { height: 100%; border-radius: 3px; background: var(--primary); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+    .badge-pending     { background: #fce8e6; color: var(--danger); }
+    .badge-inprogress  { background: #fef7e0; color: #b05e00; }
+    .badge-completed   { background: #e6f4ea; color: var(--success); }
+
+    /* Progress bar */
+    .progress-wrap { width: 100%; height: 8px; background: var(--border); border-radius: 4px; margin-top: 12px; }
+    .progress-bar  { height: 100%; border-radius: 4px; background: var(--primary); transition: width .3s; }
+
+    /* Expenses table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 8px 12px; border-bottom: 2px solid var(--border); font-size: 12px; color: var(--text-light); text-transform: uppercase; letter-spacing: .04em; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    .text-right { text-align: right; }
+
+    /* Invoice status badges */
+    .badge-draft     { background: #e8f0fe; color: var(--primary); }
+    .badge-pending-approval { background: #fef7e0; color: #b05e00; }
+    .badge-sent      { background: #e6f4ea; color: var(--success); }
+    .badge-paid      { background: #e6f4ea; color: var(--success); }
+    .badge-overdue   { background: #fce8e6; color: var(--danger); }
+
+    /* Form inline */
+    .inline-form { background: #f8f9fa; border: 1px solid var(--border); border-radius: 6px; padding: 16px 18px; margin-top: 12px; display: none; }
+    .inline-form.show { display: block; }
+    .form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+    .form-group label { font-size: 12px; color: var(--text-light); font-weight: 500; }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px;
+      font-size: 13px; font-family: inherit;
+    }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 32px 16px; color: var(--text-light); }
+    .empty-state .icon { font-size: 32px; margin-bottom: 10px; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; right: 24px; background: #333; color: #fff; padding: 10px 18px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 1000; }
+    .toast.show { opacity: 1; }
+
+    /* Loading */
+    .loading { text-align: center; padding: 48px; color: var(--text-light); }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>💰 Project Financials</h1>
+  <p>Milestones, expenses, and invoices per project.</p>
+</div>
+
+<!-- Project selector -->
+<div class="project-selector">
+  <select id="projectSelect" onchange="loadProject()">
+    <option value="">— Select a project —</option>
+  </select>
+</div>
+
+<!-- Content (shown after project selected) -->
+<div id="content" style="display:none">
+
+  <!-- Summary cards -->
+  <div class="summary-grid" id="summaryCards"></div>
+
+  <!-- Milestones -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Milestones</h2>
+      <button class="btn btn-secondary btn-sm" onclick="toggleForm('milestoneForm')">+ Add Milestone</button>
+    </div>
+    <div class="inline-form" id="milestoneForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Title *</label>
+          <input type="text" id="mTitle" placeholder="Milestone title">
+        </div>
+        <div class="form-group">
+          <label>Weight % *</label>
+          <input type="number" id="mWeight" placeholder="e.g. 25" min="0" max="100" style="width:90px">
+        </div>
+        <div class="form-group" style="flex:2">
+          <label>Description</label>
+          <input type="text" id="mDesc" placeholder="Optional description">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addMilestone()" style="align-self:flex-end">Save</button>
+        <button class="btn btn-secondary btn-sm" onclick="toggleForm('milestoneForm')" style="align-self:flex-end">Cancel</button>
+      </div>
+    </div>
+    <div class="progress-wrap" id="milestonesProgress" style="display:none"><div class="progress-bar" id="milestonesBar"></div></div>
+    <div id="milestonesList" style="margin-top:14px"></div>
+  </div>
+
+  <!-- Expenses -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Expenses</h2>
+      <button class="btn btn-secondary btn-sm" onclick="toggleForm('expenseForm')">+ Add Expense</button>
+    </div>
+    <div class="inline-form" id="expenseForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category *</label>
+          <input type="text" id="eCategory" placeholder="e.g. Travel, Software">
+        </div>
+        <div class="form-group">
+          <label>Amount (INR) *</label>
+          <input type="number" id="eAmount" placeholder="0.00" min="0">
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="eDate">
+        </div>
+        <div class="form-group" style="flex:2">
+          <label>Description</label>
+          <input type="text" id="eDesc" placeholder="Optional detail">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addExpense()" style="align-self:flex-end">Save</button>
+        <button class="btn btn-secondary btn-sm" onclick="toggleForm('expenseForm')" style="align-self:flex-end">Cancel</button>
+      </div>
+    </div>
+    <div id="expensesTable" style="margin-top:14px"></div>
+  </div>
+
+  <!-- Invoices -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Invoices</h2>
+      <button class="btn btn-secondary btn-sm" onclick="toggleForm('invoiceForm')">+ Raise Invoice</button>
+    </div>
+    <div class="inline-form" id="invoiceForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Amount (INR) *</label>
+          <input type="number" id="iAmount" placeholder="0.00" min="0">
+        </div>
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="iDueDate">
+        </div>
+        <div class="form-group" style="flex:2">
+          <label>Description</label>
+          <input type="text" id="iDesc" placeholder="Invoice description">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="raiseInvoice()" style="align-self:flex-end">Save</button>
+        <button class="btn btn-secondary btn-sm" onclick="toggleForm('invoiceForm')" style="align-self:flex-end">Cancel</button>
+      </div>
+    </div>
+    <div id="invoicesList" style="margin-top:14px"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const SESSION = sessionStorage.getItem('cwms_session');
+  const EMP     = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+  const isMgmt  = EMP.role_code === 'MGMT';
+
+  let currentPrjId   = null;
+  let currentData    = { milestones: [], financials: null, invoices: [] };
+
+  // ── Bootstrap: load project list ─────────────────────────────────────────
+  google.script.run
+    .withSuccessHandler(function(result) {
+      if (!result.success) { showToast('Failed to load projects.'); return; }
+      const sel = document.getElementById('projectSelect');
+      (result.data || []).forEach(function(p) {
+        const opt = document.createElement('option');
+        opt.value       = p.prj_id;
+        opt.textContent = p.project_name + ' (' + p.prj_id + ')';
+        sel.appendChild(opt);
+      });
+    })
+    .withFailureHandler(function(e) { showToast('Error loading projects.'); })
+    .getProjects(SESSION);
+
+  // ── Load project data ─────────────────────────────────────────────────────
+  function loadProject() {
+    currentPrjId = document.getElementById('projectSelect').value;
+    if (!currentPrjId) { document.getElementById('content').style.display = 'none'; return; }
+
+    document.getElementById('content').style.display = 'none';
+
+    // Fire all three requests in parallel via callback counting
+    let done = 0;
+    function checkDone() { if (++done === 3) render(); }
+
+    google.script.run.withSuccessHandler(function(r) {
+      currentData.milestones = r.success ? (r.data || []) : [];
+      checkDone();
+    }).withFailureHandler(function() { currentData.milestones = []; checkDone(); })
+      .getProjectMilestones(SESSION, currentPrjId);
+
+    google.script.run.withSuccessHandler(function(r) {
+      currentData.financials = r.success ? r.data : null;
+      checkDone();
+    }).withFailureHandler(function() { currentData.financials = null; checkDone(); })
+      .getProjectFinancials(SESSION, currentPrjId);
+
+    google.script.run.withSuccessHandler(function(r) {
+      currentData.invoices = r.success ? (r.data || []) : [];
+      checkDone();
+    }).withFailureHandler(function() { currentData.invoices = []; checkDone(); })
+      .getProjectInvoices(SESSION, currentPrjId);
+  }
+
+  // ── Render everything ─────────────────────────────────────────────────────
+  function render() {
+    renderSummary();
+    renderMilestones();
+    renderExpenses();
+    renderInvoices();
+    document.getElementById('content').style.display = 'block';
+  }
+
+  function renderSummary() {
+    const fin = currentData.financials || {};
+    const ap  = fin.agreed_price  || 0;
+    const te  = fin.total_expenses || 0;
+    const nm  = fin.net_margin != null ? fin.net_margin : (ap - te);
+    const cur = fin.currency || 'INR';
+
+    const completedW = currentData.milestones
+      .filter(function(m) { return m.status === 'Completed'; })
+      .reduce(function(s, m) { return s + (parseFloat(m.weight_pct) || 0); }, 0);
+    const totalW = currentData.milestones
+      .reduce(function(s, m) { return s + (parseFloat(m.weight_pct) || 0); }, 0);
+    const pct = totalW > 0 ? Math.round(completedW / totalW * 100) : 0;
+
+    document.getElementById('summaryCards').innerHTML = [
+      card('Agreed Price', cur + ' ' + fmt(ap), 'blue'),
+      card('Total Expenses', cur + ' ' + fmt(te), 'orange'),
+      card('Net Margin', cur + ' ' + fmt(nm), nm >= 0 ? 'green' : 'red'),
+      card('Milestone Progress', pct + '%', 'blue'),
+    ].join('');
+  }
+
+  function card(label, value, color) {
+    return '<div class="card"><div class="card-label">' + esc(label) +
+      '</div><div class="card-value ' + color + '">' + esc(value) + '</div></div>';
+  }
+
+  function renderMilestones() {
+    const list = document.getElementById('milestonesList');
+    const bar  = document.getElementById('milestonesProgress');
+    const barEl = document.getElementById('milestonesBar');
+
+    if (!currentData.milestones.length) {
+      bar.style.display = 'none';
+      list.innerHTML = '<div class="empty-state"><div class="icon">🎯</div><p>No milestones yet. Add one to track project progress.</p></div>';
+      return;
+    }
+
+    const totalW = currentData.milestones.reduce(function(s,m) { return s + (parseFloat(m.weight_pct)||0); }, 0);
+    const doneW  = currentData.milestones.filter(function(m){ return m.status==='Completed'; })
+      .reduce(function(s,m){ return s + (parseFloat(m.weight_pct)||0); }, 0);
+    const pct = totalW > 0 ? Math.round(doneW / totalW * 100) : 0;
+
+    bar.style.display = 'block';
+    barEl.style.width = pct + '%';
+
+    list.innerHTML = '<div class="milestone-list">' +
+      currentData.milestones.map(function(m) {
+        const badge = m.status === 'Completed' ? 'badge-completed'
+                    : m.status === 'In Progress' ? 'badge-inprogress' : 'badge-pending';
+        const actions = m.status !== 'Completed'
+          ? '<button class="btn btn-secondary btn-sm" onclick="completeMilestone(\'' + esc(m.mst_id) + '\')">Complete</button>'
+          : '';
+        const del = m.status === 'Pending'
+          ? '<button class="btn btn-sm" style="color:var(--danger);background:none;border:none;cursor:pointer" onclick="deleteMilestone(\'' + esc(m.mst_id) + '\')">🗑</button>'
+          : '';
+        return '<div class="milestone-item">' +
+          '<div class="milestone-info">' +
+            '<div class="milestone-title">' + esc(m.title) + '</div>' +
+            '<div class="milestone-meta">' + (m.weight_pct||0) + '% weight' +
+              (m.description ? ' · ' + esc(m.description) : '') + '</div>' +
+          '</div>' +
+          '<span class="badge ' + badge + '">' + esc(m.status) + '</span>' +
+          actions + del +
+        '</div>';
+      }).join('') + '</div>';
+  }
+
+  function renderExpenses() {
+    const fin  = currentData.financials || {};
+    const exps = fin.expenses || [];
+    const el   = document.getElementById('expensesTable');
+
+    if (!exps.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">💸</div><p>No expenses logged yet.</p></div>';
+      return;
+    }
+
+    const rows = exps.map(function(e, i) {
+      const del = isMgmt
+        ? '<button class="btn btn-sm" style="color:var(--danger);background:none;border:none;cursor:pointer" onclick="removeExpense(' + i + ')">🗑</button>'
+        : '';
+      return '<tr><td>' + esc(e.category) + '</td><td>' + esc(e.description || '—') + '</td>' +
+        '<td class="text-right">INR ' + fmt(e.amount) + '</td>' +
+        '<td>' + esc(e.date || '') + '</td><td>' + del + '</td></tr>';
+    });
+
+    el.innerHTML = '<table><thead><tr><th>Category</th><th>Description</th><th class="text-right">Amount</th><th>Date</th><th></th></tr></thead>' +
+      '<tbody>' + rows.join('') + '</tbody></table>';
+  }
+
+  function renderInvoices() {
+    const el = document.getElementById('invoicesList');
+    if (!currentData.invoices.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">🧾</div><p>No invoices raised for this project.</p></div>';
+      return;
+    }
+
+    const rows = currentData.invoices.map(function(inv) {
+      const badgeMap = {
+        'Draft': 'badge-draft', 'Pending Approval': 'badge-pending-approval',
+        'Sent': 'badge-sent', 'Paid': 'badge-paid', 'Overdue': 'badge-overdue'
+      };
+      const badge = badgeMap[inv.status] || 'badge-draft';
+      return '<tr><td>' + esc(inv.inv_id) + '</td>' +
+        '<td>INR ' + fmt(inv.amount) + '</td>' +
+        '<td>' + esc(inv.due_date || '—') + '</td>' +
+        '<td><span class="badge ' + badge + '">' + esc(inv.status) + '</span></td>' +
+        '<td>' + esc(inv.description || '—') + '</td></tr>';
+    });
+
+    el.innerHTML = '<table><thead><tr><th>Invoice #</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Description</th></tr></thead>' +
+      '<tbody>' + rows.join('') + '</tbody></table>';
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────────
+  function addMilestone() {
+    const title  = document.getElementById('mTitle').value.trim();
+    const weight = document.getElementById('mWeight').value;
+    const desc   = document.getElementById('mDesc').value.trim();
+    if (!title) { showToast('Title is required.'); return; }
+
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        showToast('Milestone added.');
+        toggleForm('milestoneForm');
+        document.getElementById('mTitle').value = '';
+        document.getElementById('mWeight').value = '';
+        document.getElementById('mDesc').value = '';
+        loadProject();
+      })
+      .withFailureHandler(function(e) { showToast('Error: ' + e.message); })
+      .createMilestone(SESSION, currentPrjId, title, desc, parseFloat(weight) || 0);
+  }
+
+  function completeMilestone(mstId) {
+    if (!confirm('Mark this milestone as Completed?')) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        showToast('Milestone completed.');
+        loadProject();
+      })
+      .withFailureHandler(function(e) { showToast('Error: ' + e.message); })
+      .completeMilestone(SESSION, mstId);
+  }
+
+  function deleteMilestone(mstId) {
+    if (!confirm('Delete this milestone?')) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        showToast('Milestone deleted.');
+        loadProject();
+      })
+      .withFailureHandler(function(e) { showToast('Error: ' + e.message); })
+      .deleteMilestone(SESSION, mstId);
+  }
+
+  function addExpense() {
+    const cat    = document.getElementById('eCategory').value.trim();
+    const amount = document.getElementById('eAmount').value;
+    const date   = document.getElementById('eDate').value;
+    const desc   = document.getElementById('eDesc').value.trim();
+    if (!cat || !amount) { showToast('Category and amount are required.'); return; }
+
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        showToast('Expense added.');
+        toggleForm('expenseForm');
+        ['eCategory','eAmount','eDate','eDesc'].forEach(function(id){ document.getElementById(id).value = ''; });
+        loadProject();
+      })
+      .withFailureHandler(function(e) { showToast('Error: ' + e.message); })
+      .addExpense(SESSION, currentPrjId, cat, desc, parseFloat(amount), date);
+  }
+
+  function removeExpense(idx) {
+    if (!confirm('Remove this expense?')) return;
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        showToast('Expense removed.');
+        loadProject();
+      })
+      .withFailureHandler(function(e) { showToast('Error: ' + e.message); })
+      .removeExpense(SESSION, currentPrjId, idx);
+  }
+
+  function raiseInvoice() {
+    const amount  = document.getElementById('iAmount').value;
+    const dueDate = document.getElementById('iDueDate').value;
+    const desc    = document.getElementById('iDesc').value.trim();
+    if (!amount) { showToast('Amount is required.'); return; }
+
+    google.script.run
+      .withSuccessHandler(function(r) {
+        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        showToast(r.data.status === 'Pending Approval'
+          ? 'Invoice raised — pending Management approval.'
+          : 'Invoice created as Draft.');
+        toggleForm('invoiceForm');
+        ['iAmount','iDueDate','iDesc'].forEach(function(id){ document.getElementById(id).value = ''; });
+        loadProject();
+      })
+      .withFailureHandler(function(e) { showToast('Error: ' + e.message); })
+      .createInvoice(SESSION, currentPrjId, parseFloat(amount), desc, dueDate, []);
+  }
+
+  // ── Utilities ─────────────────────────────────────────────────────────────
+  function toggleForm(id) {
+    document.getElementById(id).classList.toggle('show');
+  }
+
+  function fmt(n) {
+    return parseFloat(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 3000);
+  }
+</script>
+</body>
+</html>

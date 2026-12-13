@@ -52,7 +52,10 @@ const PERMISSIONS = {
   DASHBOARD_DEPT:              ['DEPT_HEAD', 'MGMT'],
   DASHBOARD_MGMT:              ['MGMT'],
   CONFIG_EDIT:                 ['MGMT'],
-  RECORD_SOFT_DELETE:          ['MGMT']
+  RECORD_SOFT_DELETE:          ['MGMT'],
+  CRM_VIEW_DEPT:               ['DEPT_HEAD', 'MGMT'],
+  CRM_EDIT_DEPT:               ['DEPT_HEAD', 'MGMT'],
+  CRM_MANAGE:                  ['MGMT']
 };
 
 // ---------------------------------------------------------------------------

@@ -76,6 +76,19 @@ const SHEET_HEADERS = {
   ],
   Cache: [
     'cache_key','cache_value','computed_at','valid_until'
+  ],
+  ProjectMilestones: [
+    'mst_id','prj_id','dept_id','title','description','weight_pct','status',
+    'completed_by_emp_id','completed_at','created_by_emp_id','created_at','updated_at'
+  ],
+  ProjectFinancials: [
+    'fin_id','prj_id','agreed_price','currency','expenses','notes',
+    'created_by_emp_id','created_at','updated_at'
+  ],
+  Invoices: [
+    'inv_id','prj_id','cli_id','raised_by_emp_id','approved_by_emp_id',
+    'invoice_date','due_date','amount','description','milestones_included',
+    'status','sent_at','payment_received_at','notes','created_at','updated_at'
   ]
 };
 
