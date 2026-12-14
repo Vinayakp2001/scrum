@@ -16,7 +16,7 @@ It runs entirely inside Google. You open a link in your browser, sign in with yo
 
 Open this link in any browser:
 
-**https://script.google.com/macros/s/AKfycbz3HaeRj-QU7fybfha-139WRUe_hQ7rqcte9Xe3Juxd0TMfrP58S3Lg97fp3N0G1NEVAQ/exec**
+**https://script.google.com/macros/s/AKfycbwsVlbaZbMPEsWSJHtzB8iRfpAhH68slfkNaGOuJCJTwCLZU75_HtjgFP64H-qTN-XI9Q/exec**
 
 Google will ask you to confirm your account — the same step you see when signing into Gmail. Once confirmed, the system recognises you and takes you straight to your dashboard. No extra steps.
 

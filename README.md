@@ -8,7 +8,7 @@ An internal work management web app built entirely on Google's free infrastructu
 
 | Resource | URL |
 |---|---|
-| Web App (v16) | https://script.google.com/macros/s/AKfycbz3HaeRj-QU7fybfha-139WRUe_hQ7rqcte9Xe3Juxd0TMfrP58S3Lg97fp3N0G1NEVAQ/exec |
+| Web App (v15) | https://script.google.com/macros/s/AKfycbwsVlbaZbMPEsWSJHtzB8iRfpAhH68slfkNaGOuJCJTwCLZU75_HtjgFP64H-qTN-XI9Q/exec |
 | Spreadsheet (database) | https://docs.google.com/spreadsheets/d/1Snd5dA4EXaaiMRAwpmpHBnx57V39XEiXiobIClHJ5Bo/edit |
 | Apps Script Editor | https://script.google.com/home/projects/128lOm3BH4O33gBg26nVYvQS_REgW4hy9Z0yamGGAT03kFsCKe8cHTct2/edit |
 
