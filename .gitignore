@@ -2,6 +2,16 @@ node_modules/
 .env
 *.log
 
-# .clasp.json contains your scriptId — add it back after initial setup
-# or keep it tracked if you're the only developer
-# .clasp.json
+# Kiro IDE internals — project context, architecture docs, session handoffs,
+# employee emails, spreadsheet/script IDs. Repo is public; never push these.
+.kiro/
+
+# clasp credentials and script ID — sensitive, keep local only
+.clasp.json
+.clasprc.json
+
+# setup guides contain credential references
+setup/
+
+# one-off scripts
+scripts/session*.js
