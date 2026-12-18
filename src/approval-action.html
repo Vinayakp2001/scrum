@@ -156,14 +156,8 @@ textarea:focus,select:focus{outline:2px solid var(--primary);border-color:transp
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || '');
+(function() {
 
-const EMPLOYEE = (() => {
-  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
-  catch(e) { return {}; }
-})();
 
 // Task ID is passed via URL hash or parent frame
 let TASK_ID = '';
@@ -172,7 +166,7 @@ let approvalsData = [];
 let pendingApr    = null;
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('cwmsPageReady', () => {
   // Extract task ID from hash or parent-provided data
   TASK_ID = (window.location.hash || '').replace('#','').trim()
     || (window.APPROVAL_TASK_ID || '');
@@ -417,6 +411,12 @@ function callServer(fn, ...args) {
       [fn](...args);
   });
 }
+
+  // Expose functions used by inline onclick attributes
+  window.submitDecision = submitDecision;
+  window.submitForApproval = submitForApproval;
+
+})();
 </script>
 </body>
 </html>

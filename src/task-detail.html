@@ -153,12 +153,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);border-
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+(function() {
 
-const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
-const ROLE     = EMPLOYEE.role_code || '';
+var ROLE = EMPLOYEE.role_code || '';
 
 let allTasks = [];
 let activeFn  = null;  // current modal save function
@@ -195,7 +192,7 @@ function loadTasks() {
   else                           fn = r => google.script.run.withSuccessHandler(r).getMyTasks(SESSION_TOKEN);
 
   fn(function(res) {
-    if (!res.success) { showToast(res.message || 'Failed to load tasks.', 'error'); return; }
+    if (!res || !res.success) { showToast(res.message || 'Failed to load tasks.', 'error'); return; }
     allTasks = res.data || [];
     renderTable(allTasks);
   });
@@ -324,7 +321,7 @@ function submitStatusChange(taskId) {
   google.script.run
     .withSuccessHandler(function(res) {
       btn.disabled = false;
-      if (!res.success) { showToast(res.message || 'Update failed.', 'error'); return; }
+      if (!res || !res.success) { showToast(res.message || 'Update failed.', 'error'); return; }
       showToast('Status updated to "' + newStatus + '".', 'success');
       closeUpdateModal();
       loadTasks();
@@ -366,7 +363,7 @@ function submitProgressUpdate(taskId) {
   google.script.run
     .withSuccessHandler(function(res) {
       btn.disabled = false;
-      if (!res.success) { showToast(res.message || 'Update failed.', 'error'); return; }
+      if (!res || !res.success) { showToast(res.message || 'Update failed.', 'error'); return; }
       showToast('Progress updated to ' + pct + '%.', 'success');
       closeUpdateModal();
       loadTasks();
@@ -409,7 +406,7 @@ function submitCancel(taskId) {
     .withSuccessHandler(function(res) {
       btn.disabled = false;
       resetModalBtn();
-      if (!res.success) { showToast(res.message || 'Cancel failed.', 'error'); return; }
+      if (!res || !res.success) { showToast(res.message || 'Cancel failed.', 'error'); return; }
       showToast('Task cancelled.', 'success');
       closeUpdateModal();
       loadTasks();
@@ -466,6 +463,18 @@ function showToast(msg, type) {
 function esc(str) {
   return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+  // Expose functions used by inline onclick attributes
+  window.closeUpdateModal = closeUpdateModal;
+  window.goToCreateTask = goToCreateTask;
+  window.openCancelModal = openCancelModal;
+  window.openProgressModal = openProgressModal;
+  window.openStatusModal = openStatusModal;
+
+  window.filterTasks = filterTasks;
+  window.toggleOtherReason = toggleOtherReason;
+  window.togglePendingReason = togglePendingReason;
+})();
 </script>
 </body>
 </html>

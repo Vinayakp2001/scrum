@@ -180,9 +180,8 @@ textarea{resize:vertical;min-height:60px}
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+(function() {
+
 
 let allClients = [];
 let editingCliId = null;
@@ -193,7 +192,7 @@ loadClients();
 function loadClients() {
   google.script.run
     .withSuccessHandler(function(res) {
-      if (!res.success) { showToast(res.message || 'Failed to load clients.', 'error'); return; }
+      if (!res || !res.success) { showToast(res.message || 'Failed to load clients.', 'error'); return; }
       allClients = res.data || [];
       renderTable(allClients);
     })
@@ -322,7 +321,7 @@ function saveClient() {
 function handleSaveResult(res) {
   document.getElementById('saveBtn').disabled = false;
   document.getElementById('saveBtn').textContent = editingCliId ? 'Save Changes' : 'Create Client';
-  if (!res.success) {
+  if (!res || !res.success) {
     showToast(res.message || 'Save failed.', 'error');
     return;
   }
@@ -350,6 +349,15 @@ function showToast(msg, type) {
 function esc(str) {
   return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+  // Expose functions used by inline onclick attributes
+  window.closeModal = closeModal;
+  window.openCreateModal = openCreateModal;
+  window.openEditModal = openEditModal;
+  window.saveClient = saveClient;
+
+  window.filterTable = filterTable;
+})();
 </script>
 </body>
 </html>

@@ -121,12 +121,12 @@ tr.overdue-row td{background:#fff8f7}
 </div>
 
 <script>
-const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
-const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+(function() {
+
 
 let allTasks = [];
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('cwmsPageReady', () => {
   document.getElementById('deptLabel').textContent =
     'Department: ' + (EMPLOYEE.dept_id || '') + ' · ' + (EMPLOYEE.full_name || '') + ' · ' +
     new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' });
@@ -250,6 +250,13 @@ function showToast(msg, type) {
   c.appendChild(t);
   setTimeout(() => t.remove(), 3500);
 }
+
+  // Expose functions used by inline onclick attributes
+  window.loadDashboard = loadDashboard;
+  window.sortBy = sortBy;
+
+  window.filterTasks = filterTasks;
+})();
 </script>
 </body>
 </html>

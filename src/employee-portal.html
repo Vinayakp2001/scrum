@@ -114,10 +114,10 @@ tr.overdue-row td{background:#fff8f7}
 </div>
 
 <script>
-const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
-const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+(function() {
 
-document.addEventListener('DOMContentLoaded', () => {
+
+document.addEventListener('cwmsPageReady', () => {
   const now = new Date();
   document.getElementById('todayLabel').textContent =
     'Welcome, ' + (EMPLOYEE.full_name || '').split(' ')[0] + ' · ' +
@@ -195,12 +195,7 @@ function renderDashboard(data) {
 }
 
 function navigate(page) {
-  // Signal the parent frame to navigate via sidebar
-  try {
-    window.parent.postMessage({ action: 'navigate', page: page }, '*');
-  } catch(e) {
-    showToast('Use the sidebar to navigate to: ' + page, 'success');
-  }
+  if (window.navigate) window.navigate(page);
 }
 
 function fmtDate(val) {
@@ -218,6 +213,12 @@ function showToast(msg, type) {
   c.appendChild(t);
   setTimeout(() => t.remove(), 3500);
 }
+
+  // Expose functions used by inline onclick attributes
+  window.loadDashboard = loadDashboard;
+  window.navigate = navigate;
+
+})();
 </script>
 </body>
 </html>

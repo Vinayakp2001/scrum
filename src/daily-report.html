@@ -126,11 +126,8 @@ textarea:focus{outline:2px solid var(--primary);border-color:transparent}
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+(function() {
 
-const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
 
 const today = new Date().toISOString().slice(0, 10);
 document.getElementById('dateLabel').textContent = 'Report for ' + today;
@@ -170,7 +167,7 @@ function loadAll() {
   // Load active tasks assigned to this employee
   google.script.run
     .withSuccessHandler(function(res) {
-      if (!res.success) { document.getElementById('taskUpdateList').innerHTML = '<p style="color:var(--danger);font-size:12px">Could not load tasks.</p>'; return; }
+      if (!res || !res.success) { document.getElementById('taskUpdateList').innerHTML = '<p style="color:var(--danger);font-size:12px">Could not load tasks.</p>'; return; }
       myTasks = (res.data || []).filter(t => !['Completed','Cancelled'].includes(t.status));
       loadTodayUpdates();
     })
@@ -180,7 +177,7 @@ function loadAll() {
 function loadTodayUpdates() {
   google.script.run
     .withSuccessHandler(function(res) {
-      if (res.success) {
+      if (res && res.success) {
         (res.data || []).forEach(u => todayUpdates.add(u.tsk_id));
       }
       renderTaskList();
@@ -253,7 +250,7 @@ function postTaskUpdate(taskId, i) {
 
   google.script.run
     .withSuccessHandler(function(res) {
-      if (!res.success) { showToast(res.message || 'Post failed.', 'error'); return; }
+      if (!res || !res.success) { showToast(res.message || 'Post failed.', 'error'); return; }
       todayUpdates.add(taskId);
       showToast('Update posted for ' + taskId + '.', 'success');
       renderTaskList();
@@ -283,7 +280,7 @@ function submitReport() {
 
   google.script.run
     .withSuccessHandler(function(res) {
-      if (!res.success) {
+      if (!res || !res.success) {
         btn.disabled = false; btn.textContent = 'Submit Report';
         document.getElementById('submitError').textContent = res.message || 'Submit failed.';
         return;
@@ -311,6 +308,13 @@ function showToast(msg, type) {
   setTimeout(() => t.remove(), 4000);
 }
 function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Expose functions used by inline onclick attributes
+  window.postTaskUpdate = postTaskUpdate;
+  window.submitReport = submitReport;
+  window.toggleTaskForm = toggleTaskForm;
+
+})();
 </script>
 </body>
 </html>

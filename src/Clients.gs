@@ -118,12 +118,9 @@ function createClient(sessionToken, clientData) {
     const now   = getNow();
 
     // Attempt to create Drive folder — non-fatal if it fails
-    let driveFolderId = '';
-    try {
-      driveFolderId = createClientDriveFolder(cliId, clientData.client_name.trim());
-    } catch (e) {
-      console.warn('[Clients] Drive folder creation failed for ' + cliId + ': ' + e.message);
-    }
+    // Drive folder creation disabled: Drive service in deployed code puts the sensitive
+    // `drive` scope on every employee's consent screen (see steering docs).
+    const driveFolderId = '';
 
     const sheet = _getSheet(SHEET_NAMES.CLIENTS);
     sheet.appendRow([
@@ -201,21 +198,8 @@ function updateClient(sessionToken, cliId, updates) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// createClientDriveFolder(cliId, clientName)
-// Creates a Drive folder for the client. Returns the folder ID.
-// ---------------------------------------------------------------------------
-/**
- * @param {string} cliId
- * @param {string} clientName
- * @returns {string} Drive folder ID
- */
-function createClientDriveFolder(cliId, clientName) {
-  const folderName = cliId + ' — ' + clientName;
-  const folder     = DriveApp.createFolder(folderName);
-  console.log('[Clients] Drive folder created: ' + folder.getId() + ' (' + folderName + ')');
-  return folder.getId();
-}
+// createClientDriveFolder removed (Session 20). Drive service is banned in deployed
+// code — see .kiro/steering/12-project-context.md non-negotiable rules.
 
 // ---------------------------------------------------------------------------
 // Private helpers

@@ -155,12 +155,9 @@ function createProject(sessionToken, projectData) {
     const now   = getNow();
 
     // Create project Drive folder inside client folder
-    let driveFolderId = '';
-    try {
-      driveFolderId = _createProjectDriveFolder(projectData.cli_id, prjId, projectData.project_name.trim());
-    } catch (e) {
-      console.warn('[Projects] Drive folder creation failed for ' + prjId + ': ' + e.message);
-    }
+    // Drive folder creation disabled: Drive service in deployed code puts the sensitive
+    // `drive` scope on every employee's consent screen (see steering docs).
+    const driveFolderId = '';
 
     const sheet = _getSheet(SHEET_NAMES.PROJECTS);
     sheet.appendRow([
@@ -314,26 +311,8 @@ function _getProjectIdsForEmployee(empId) {
   return ids;
 }
 
-function _createProjectDriveFolder(cliId, prjId, projectName) {
-  // Find the client's Drive folder
-  const cliSheet = _getSheet(SHEET_NAMES.CLIENTS);
-  const cliFound = _findRowById(cliSheet, cliId);
-  const folderName = prjId + ' — ' + projectName;
-
-  if (cliFound && cliFound.obj.drive_folder_id) {
-    try {
-      const clientFolder = DriveApp.getFolderById(cliFound.obj.drive_folder_id);
-      const prjFolder    = clientFolder.createFolder(folderName);
-      return prjFolder.getId();
-    } catch (e) {
-      console.warn('[Projects] Could not create inside client folder, creating at root: ' + e.message);
-    }
-  }
-
-  // Fallback: create at Drive root
-  const folder = DriveApp.createFolder(folderName);
-  return folder.getId();
-}
+// _createProjectDriveFolder removed (Session 20). Drive service is banned in deployed
+// code — see .kiro/steering/12-project-context.md non-negotiable rules.
 
 function _publicProjectView(project) {
   return {

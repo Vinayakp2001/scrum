@@ -174,8 +174,32 @@ function _updateRow(sheet, rowIndex, headers, updates) {
 // successResponse(data)
 // Wraps data in the standard success response envelope.
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// _sanitise(val)
+// Recursively converts any non-plain value (Date, Error, etc.) to a plain
+// string/number/boolean/null so Apps Script can serialise the response.
+// Without this, arrays of objects with Date fields come back as the Java
+// object reference string "[Ljava.lang.Object;@..." on the client.
+// ---------------------------------------------------------------------------
+function _sanitise(val) {
+  if (val === null || val === undefined) return null;
+  if (val instanceof Date) {
+    // Return ISO date string; keep time only if non-midnight
+    var iso = val.toISOString();
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+  }
+  if (Array.isArray(val)) return val.map(_sanitise);
+  if (typeof val === 'object') {
+    var out = {};
+    Object.keys(val).forEach(function(k) { out[k] = _sanitise(val[k]); });
+    return out;
+  }
+  // string, number, boolean — pass through
+  return val;
+}
+
 function successResponse(data) {
-  return { success: true, data: data };
+  return { success: true, data: _sanitise(data) };
 }
 
 // ---------------------------------------------------------------------------

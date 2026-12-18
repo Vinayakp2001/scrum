@@ -271,3 +271,34 @@ function suggestApprovalTier(taskType, priority, isMilestone) {
 
   return APPROVAL_TIER.NONE;
 }
+// ---------------------------------------------------------------------------
+// setConfigValue(key, value)
+// Upserts a key/value row in the Config sheet (used by finishSetup()).
+// ---------------------------------------------------------------------------
+function setConfigValue(key, value) {
+  const sheet = _getSheet(SHEET_NAMES.CONFIG);
+  const data  = sheet.getDataRange().getValues();
+  const headers = data[0] || [];
+  const keyCol = headers.indexOf('config_key');
+  const valCol = headers.indexOf('config_value');
+  const updCol = headers.indexOf('updated_at');
+
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][keyCol === -1 ? 0 : keyCol] === key) {
+      const row = i + 1;
+      sheet.getRange(row, (valCol === -1 ? 1 : valCol) + 1).setValue(value);
+      if (updCol !== -1) sheet.getRange(row, updCol + 1).setValue(getNow());
+      console.log('[Config] Updated ' + key + ' = ' + value);
+      return;
+    }
+  }
+
+  // Key not present — append a new row
+  const newRow = [];
+  for (let c = 0; c < headers.length; c++) newRow.push('');
+  newRow[keyCol === -1 ? 0 : keyCol]     = key;
+  newRow[valCol === -1 ? 1 : valCol]     = value;
+  newRow[updCol === -1 ? headers.length - 1 : updCol] = getNow();
+  sheet.appendRow(newRow);
+  console.log('[Config] Appended ' + key + ' = ' + value);
+}

@@ -351,22 +351,23 @@
 <div id="toast"></div>
 
 <script>
+(function() {
   /* ======================================================================
    * State
    * ==================================================================== */
-  const SESSION  = sessionStorage.getItem('cwms_session');
+
   let allEmployees = [];
   let departments  = [];
   let deactivateTarget = null;
 
-  const ROLE_LABELS   = { MGMT: 'Management', DEPT_HEAD: 'Dept Head', EMPLOYEE: 'Employee' };
-  const STATUS_BADGES = { Active: 'badge-active', Inactive: 'badge-inactive', 'On Leave': 'badge-on-leave' };
-  const ROLE_BADGES   = { MGMT: 'badge-mgmt', DEPT_HEAD: 'badge-depthead', EMPLOYEE: 'badge-employee' };
+  var ROLE_LABELS   = { MGMT: 'Management', DEPT_HEAD: 'Dept Head', EMPLOYEE: 'Employee' };
+  var STATUS_BADGES = { Active: 'badge-active', Inactive: 'badge-inactive', 'On Leave': 'badge-on-leave' };
+  var ROLE_BADGES   = { MGMT: 'badge-mgmt', DEPT_HEAD: 'badge-depthead', EMPLOYEE: 'badge-employee' };
 
   /* ======================================================================
    * Bootstrap
    * ==================================================================== */
-  document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('cwmsPageReady', function() {
     loadDepartments();
     loadEmployees();
   });
@@ -377,7 +378,7 @@
   function callServer(fn, ...args) {
     return new Promise((resolve, reject) => {
       google.script.run
-        .withSuccessHandler(r => { if (r.success) resolve(r.data); else reject(r); })
+        .withSuccessHandler(r => { if (r && r.success) resolve(r.data); else reject(r || { error: 'NULL_RESPONSE', message: 'Server returned no data.' }); })
         .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
         [fn](...args);
     });
@@ -387,7 +388,7 @@
    * Load departments
    * ==================================================================== */
   function loadDepartments() {
-    callServer('getAllDepartments', SESSION)
+    callServer('getAllDepartments', SESSION_TOKEN)
       .then(depts => {
         departments = depts;
         populateDeptDropdowns(depts);
@@ -421,15 +422,17 @@
    * ==================================================================== */
   function loadEmployees() {
     document.getElementById('tableBody').innerHTML = '<div class="loading">Loading employees…</div>';
-    callServer('getAllEmployees', SESSION)
+    callServer('getAllEmployees', SESSION_TOKEN)
       .then(emps => {
         allEmployees = emps;
         renderTable(emps);
       })
       .catch(err => {
-        showToast(err.message || 'Failed to load employees.', true);
+        console.error('[EmpMgmt] getAllEmployees failed:', JSON.stringify(err));
+        const msg = (err.error ? '[' + err.error + '] ' : '') + (err.message || 'Failed to load employees.');
+        showToast(msg, true);
         document.getElementById('tableBody').innerHTML =
-          '<div class="empty-state"><div class="icon">⚠️</div><p>Failed to load employees.</p></div>';
+          '<div class="empty-state"><div class="icon">⚠️</div><p>' + msg + '</p></div>';
       });
   }
 
@@ -590,8 +593,8 @@
     btn.textContent = 'Saving…';
 
     const promise = isEdit
-      ? callServer('updateEmployee', SESSION, empId, payload)
-      : callServer('createEmployee', SESSION, payload);
+      ? callServer('updateEmployee', SESSION_TOKEN, empId, payload)
+      : callServer('createEmployee', SESSION_TOKEN, payload);
 
     promise
       .then(data => {
@@ -636,7 +639,7 @@
     btn.disabled = true;
     btn.textContent = 'Deactivating…';
 
-    callServer('deactivateEmployee', SESSION, deactivateTarget)
+    callServer('deactivateEmployee', SESSION_TOKEN, deactivateTarget)
       .then(data => {
         closeConfirm();
         showToast(data.message || 'Employee deactivated.');
@@ -675,6 +678,18 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
+
+  // Expose functions used by inline onclick attributes
+  window.openCreateModal   = openCreateModal;
+  window.openEditModal     = openEditModal;
+  window.closeModal        = closeModal;
+  window.submitEmployee    = submitEmployee;
+  window.applyFilters      = applyFilters;
+  window.openConfirm       = openConfirm;
+  window.closeConfirm      = closeConfirm;
+  window.confirmDeactivate = confirmDeactivate;
+
+})();
 </script>
 </body>
 </html>

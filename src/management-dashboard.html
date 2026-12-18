@@ -1,243 +1,159 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Management Dashboard</title>
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --primary:#1a73e8;--danger:#d93025;--success:#188038;--warning:#f9ab00;
-  --bg:#f8f9fa;--border:#dadce0;--text:#202124;--text-light:#5f6368;
-}
-body{font-family:'Google Sans',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;padding:24px}
-h1{font-size:20px;font-weight:500;margin-bottom:4px}
-h2{font-size:15px;font-weight:500;margin-bottom:12px}
-.subtitle{color:var(--text-light);font-size:13px;margin-bottom:20px}
-
-/* Stats */
+.page-wrap{padding:24px}
+.subtitle{color:var(--text-light,#5f6368);font-size:13px;margin-bottom:20px}
 .stats-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
-.stat-card{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 18px;flex:1;min-width:110px}
+.stat-card{background:#fff;border:1px solid var(--border,#dadce0);border-radius:8px;padding:14px 18px;flex:1;min-width:110px}
 .stat-num{font-size:26px;font-weight:600;line-height:1}
-.stat-label{font-size:12px;color:var(--text-light);margin-top:4px}
-
-/* Two-column layout */
+.stat-label{font-size:12px;color:var(--text-light,#5f6368);margin-top:4px}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
 @media(max-width:800px){.two-col{grid-template-columns:1fr}}
-
-/* Card */
-.card{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px}
-.card-header{padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.card-body{padding:16px}
-
-/* Table */
+.card{background:#fff;border:1px solid var(--border,#dadce0);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border,#dadce0);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .table-wrap{overflow:auto}
 table{width:100%;border-collapse:collapse}
-th{background:var(--bg);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:9px 14px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+th{background:var(--bg,#f8f9fa);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light,#5f6368);padding:9px 14px;border-bottom:1px solid var(--border,#dadce0);text-align:left;white-space:nowrap}
 td{padding:9px 14px;border-bottom:1px solid #f1f3f4;vertical-align:middle}
 tr:last-child td{border-bottom:none}
 tr:hover td{background:#fafafa}
 tr.overdue-row td{background:#fff8f7}
-.empty-row td{text-align:center;color:var(--text-light);padding:36px}
-
-/* Number cells */
-.num-cell{text-align:right;font-variant-numeric:tabular-nums}
-
-/* Badges */
+.empty-row td{text-align:center;color:var(--text-light,#5f6368);padding:36px}
+.num-cell{text-align:right}
 .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap}
-.b-critical{background:#fce8e6;color:#d93025}
-.b-high{background:#fff3e0;color:#e65100}
-.b-medium{background:#e8f0fe;color:#1a73e8}
-.b-low{background:#f1f3f4;color:#5f6368}
-.b-not-started{background:#f1f3f4;color:#5f6368}
-.b-in-progress{background:#e8f0fe;color:#1a73e8}
-.b-on-hold{background:#fff3e0;color:#e65100}
-.b-blocked{background:#fce8e6;color:#d93025}
-.b-in-review{background:#e8f0fe;color:#1a73e8}
-.b-completed{background:#e6f4ea;color:#188038}
+.b-critical{background:#fce8e6;color:#d93025}.b-high{background:#fff3e0;color:#e65100}
+.b-medium{background:#e8f0fe;color:#1a73e8}.b-low{background:#f1f3f4;color:#5f6368}
+.b-not-started{background:#f1f3f4;color:#5f6368}.b-in-progress{background:#e8f0fe;color:#1a73e8}
+.b-on-hold{background:#fff3e0;color:#e65100}.b-blocked{background:#fce8e6;color:#d93025}
+.b-in-review{background:#e8f0fe;color:#1a73e8}.b-completed{background:#e6f4ea;color:#188038}
 .b-cancelled{background:#f1f3f4;color:#9aa0a6}
-
-/* Metric highlight */
 .metric-box{background:#e8f0fe;border-radius:8px;padding:12px 16px;text-align:center;margin-bottom:16px}
-.metric-box .num{font-size:36px;font-weight:700;color:var(--primary)}
-.metric-box .lbl{font-size:13px;color:var(--text-light);margin-top:4px}
-
-/* Toolbar */
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
-.btn:hover{background:var(--bg)}
-
-/* Dept health bar */
-.dept-bar{width:100%;background:var(--border);border-radius:4px;height:8px;overflow:hidden}
-.dept-bar-fill{height:100%;background:var(--success)}
-
-/* Toast */
-.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
-.toast{padding:10px 18px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:fadeIn .2s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
-.toast-success{background:var(--success)}
-.toast-error{background:var(--danger)}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-/* Loading */
-.loading{text-align:center;padding:36px;color:var(--text-light)}
-.spinner-inline{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
-@keyframes spin{to{transform:rotate(360deg)}}
+.metric-box .num{font-size:36px;font-weight:700;color:var(--primary,#1a73e8)}
+.metric-box .lbl{font-size:13px;color:var(--text-light,#5f6368);margin-top:4px}
+.btn{padding:7px 16px;border-radius:4px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid var(--border,#dadce0);background:#fff;color:var(--text,#202124)}
+.btn:hover{background:var(--bg,#f8f9fa)}
+.dept-bar{width:100%;background:var(--border,#dadce0);border-radius:4px;height:8px;overflow:hidden}
+.dept-bar-fill{height:100%;background:var(--success,#188038)}
+.mgmt-toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.mgmt-toast{padding:10px 18px;border-radius:6px;font-size:13px;color:#fff;min-width:220px;animation:mgmtFadeIn .2s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.mgmt-toast-success{background:var(--success,#188038)}.mgmt-toast-error{background:var(--danger,#d93025)}
+@keyframes mgmtFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.loading{text-align:center;padding:36px;color:var(--text-light,#5f6368)}
+.spinner-inline{display:inline-block;width:16px;height:16px;border:2px solid var(--border,#dadce0);border-top-color:var(--primary,#1a73e8);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
 </style>
-</head>
-<body>
-<div class="toast-container" id="toastContainer"></div>
 
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:10px">
-  <h1>📊 Management Dashboard</h1>
-  <button class="btn" onclick="loadDashboard()">🔄 Refresh</button>
-</div>
-<p class="subtitle" id="refreshLabel">Loading...</p>
-
-<!-- Company stats -->
-<div class="stats-row">
-  <div class="stat-card"><div class="stat-num" id="statEmps">—</div><div class="stat-label">Active Employees</div></div>
-  <div class="stat-card"><div class="stat-num" id="statTasks">—</div><div class="stat-label">Total Tasks</div></div>
-  <div class="stat-card"><div class="stat-num" id="statOverdue" style="color:var(--danger)">—</div><div class="stat-label">Overdue</div></div>
-  <div class="stat-card"><div class="stat-num" id="statTickets" style="color:var(--warning)">—</div><div class="stat-label">Open Tickets</div></div>
-  <div class="stat-card"><div class="stat-num" id="statApprovals" style="color:var(--primary)">—</div><div class="stat-label">Pending Approvals</div></div>
-  <div class="stat-card"><div class="stat-num" id="statCdrs" style="color:var(--text-light)">—</div><div class="stat-label">Pending CDRs</div></div>
-</div>
-
-<!-- Tasks completed this week + in progress -->
-<div class="two-col">
-  <div class="metric-box"><div class="num" id="statCompletedWeek">—</div><div class="lbl">Tasks Completed This Week</div></div>
-  <div class="metric-box" style="background:#e6f4ea"><div class="num" id="statInProgress" style="color:var(--success)">—</div><div class="lbl">Currently In Progress</div></div>
-</div>
-
-<!-- Department Breakdown -->
-<div class="card">
-  <div class="card-header">Department Breakdown</div>
-  <div class="table-wrap">
-    <div id="deptBody" class="loading"><span class="spinner-inline"></span>Loading...</div>
+<div class="page-wrap">
+  <div class="mgmt-toast-container" id="mgmtToastContainer"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;flex-wrap:wrap;gap:10px">
+    <h1 style="font-size:20px;font-weight:500">📊 Management Dashboard</h1>
+    <button class="btn" onclick="mgmtLoadDashboard()">🔄 Refresh</button>
   </div>
-</div>
+  <p class="subtitle" id="mgmtRefreshLabel">Loading...</p>
 
-<!-- Urgent Attention -->
-<div class="card">
-  <div class="card-header">
-    🚨 Urgent Attention
-    <span style="font-size:12px;color:var(--text-light)">Blocked tasks + Critical priority, by deadline</span>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-num" id="mgmtStatEmps">—</div><div class="stat-label">Active Employees</div></div>
+    <div class="stat-card"><div class="stat-num" id="mgmtStatTasks">—</div><div class="stat-label">Total Tasks</div></div>
+    <div class="stat-card"><div class="stat-num" id="mgmtStatOverdue" style="color:var(--danger,#d93025)">—</div><div class="stat-label">Overdue</div></div>
+    <div class="stat-card"><div class="stat-num" id="mgmtStatTickets" style="color:var(--warning,#f9ab00)">—</div><div class="stat-label">Open Tickets</div></div>
+    <div class="stat-card"><div class="stat-num" id="mgmtStatApprovals" style="color:var(--primary,#1a73e8)">—</div><div class="stat-label">Pending Approvals</div></div>
+    <div class="stat-card"><div class="stat-num" id="mgmtStatCdrs" style="color:var(--text-light,#5f6368)">—</div><div class="stat-label">Pending CDRs</div></div>
   </div>
-  <div class="table-wrap">
-    <div id="urgentBody" class="loading"><span class="spinner-inline"></span>Loading...</div>
+  <div class="two-col">
+    <div class="metric-box"><div class="num" id="mgmtStatWeek">—</div><div class="lbl">Tasks Completed This Week</div></div>
+    <div class="metric-box" style="background:#e6f4ea"><div class="num" id="mgmtStatInProg" style="color:var(--success,#188038)">—</div><div class="lbl">Currently In Progress</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">Department Breakdown</div>
+    <div class="table-wrap"><div id="mgmtDeptBody" class="loading"><span class="spinner-inline"></span>Loading...</div></div>
+  </div>
+  <div class="card">
+    <div class="card-header">🚨 Urgent Attention <span style="font-size:12px;color:var(--text-light,#5f6368)">Blocked + Critical, by deadline</span></div>
+    <div class="table-wrap"><div id="mgmtUrgentBody" class="loading"><span class="spinner-inline"></span>Loading...</div></div>
   </div>
 </div>
 
 <script>
-const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
-const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+(function() {
+  function mgmtLoadDashboard() {
+    document.getElementById('mgmtDeptBody').innerHTML = '<div class="loading"><span class="spinner-inline"></span>Loading...</div>';
+    document.getElementById('mgmtUrgentBody').innerHTML = '<div class="loading"><span class="spinner-inline"></span>Loading...</div>';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.success) mgmtRender(res.data);
+        else mgmtToast((res && res.message) || 'Failed to load dashboard.', 'error');
+      })
+      .withFailureHandler(function(err) { mgmtToast((err && err.message) || 'Failed.', 'error'); })
+      .getManagementDashboard(SESSION_TOKEN);
+  }
+  window.mgmtLoadDashboard = mgmtLoadDashboard;
 
-document.addEventListener('DOMContentLoaded', loadDashboard);
+  function mgmtRender(data) {
+    if (!data) return;
+    var s = data.company_summary || {};
+    document.getElementById('mgmtStatEmps').textContent      = s.total_employees || 0;
+    document.getElementById('mgmtStatTasks').textContent     = s.total_tasks || 0;
+    document.getElementById('mgmtStatOverdue').textContent   = s.tasks_overdue || 0;
+    document.getElementById('mgmtStatTickets').textContent   = s.open_tickets || 0;
+    document.getElementById('mgmtStatApprovals').textContent = s.pending_approvals || 0;
+    document.getElementById('mgmtStatCdrs').textContent      = s.pending_cdrs || 0;
+    document.getElementById('mgmtStatWeek').textContent      = s.tasks_completed_this_week || 0;
+    document.getElementById('mgmtStatInProg').textContent    = s.tasks_in_progress || 0;
+    document.getElementById('mgmtRefreshLabel').textContent  = 'Last refreshed: ' + new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
 
-function loadDashboard() {
-  document.getElementById('deptBody').innerHTML =
-    '<div class="loading"><span class="spinner-inline"></span>Loading...</div>';
-  document.getElementById('urgentBody').innerHTML =
-    '<div class="loading"><span class="spinner-inline"></span>Loading...</div>';
+    var depts = data.dept_breakdown || [];
+    if (!depts.length) {
+      document.getElementById('mgmtDeptBody').innerHTML = '<table><tbody><tr class="empty-row"><td colspan="6">No department data.</td></tr></tbody></table>';
+    } else {
+      var rows = depts.map(function(d) {
+        var rate = d.total_tasks > 0 ? Math.round((d.completed / d.total_tasks) * 100) : 0;
+        var bc = rate >= 70 ? 'var(--success,#188038)' : rate >= 40 ? 'var(--warning,#f9ab00)' : 'var(--danger,#d93025)';
+        return '<tr><td style="font-weight:500">' + (d.dept_name||d.dept_id) + '</td>' +
+          '<td class="num-cell">' + d.total_tasks + '</td>' +
+          '<td class="num-cell" style="color:var(--success,#188038)">' + d.completed + '</td>' +
+          '<td class="num-cell" style="color:var(--danger,#d93025)">' + d.overdue + '</td>' +
+          '<td class="num-cell" style="color:' + (d.missing_reports_today>0?'var(--warning,#f9ab00)':'var(--success,#188038)') + '">' + d.missing_reports_today + '</td>' +
+          '<td><div style="display:flex;align-items:center;gap:6px"><div class="dept-bar"><div class="dept-bar-fill" style="width:'+rate+'%;background:'+bc+'"></div></div><span style="font-size:11px;white-space:nowrap">'+rate+'%</span></div></td></tr>';
+      }).join('');
+      document.getElementById('mgmtDeptBody').innerHTML = '<table><thead><tr><th>Department</th><th>Total</th><th>Completed</th><th>Overdue</th><th>Missing Reports</th><th>Completion %</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    }
 
-  google.script.run
-    .withSuccessHandler(renderDashboard)
-    .withFailureHandler(err => showToast(err.message || 'Failed to load dashboard.', 'error'))
-    .getManagementDashboard(SESSION_TOKEN);
-}
-
-function renderDashboard(data) {
-  if (!data) return;
-
-  const s = data.company_summary || {};
-  document.getElementById('statEmps').textContent         = s.total_employees || 0;
-  document.getElementById('statTasks').textContent        = s.total_tasks || 0;
-  document.getElementById('statOverdue').textContent      = s.tasks_overdue || 0;
-  document.getElementById('statTickets').textContent      = s.open_tickets || 0;
-  document.getElementById('statApprovals').textContent    = s.pending_approvals || 0;
-  document.getElementById('statCdrs').textContent         = s.pending_cdrs || 0;
-  document.getElementById('statCompletedWeek').textContent = s.tasks_completed_this_week || 0;
-  document.getElementById('statInProgress').textContent   = s.tasks_in_progress || 0;
-
-  document.getElementById('refreshLabel').textContent =
-    'Last refreshed: ' + new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
-
-  // Department breakdown
-  const depts = data.dept_breakdown || [];
-  if (depts.length === 0) {
-    document.getElementById('deptBody').innerHTML =
-      '<table><tbody><tr class="empty-row"><td colspan="6">No department data.</td></tr></tbody></table>';
-  } else {
-    const rows = depts.map(d => {
-      const rate = d.total_tasks > 0 ? Math.round((d.completed / d.total_tasks) * 100) : 0;
-      const barColor = rate >= 70 ? 'var(--success)' : rate >= 40 ? 'var(--warning)' : 'var(--danger)';
-      return `<tr>
-        <td style="font-weight:500">${d.dept_name || d.dept_id}</td>
-        <td class="num-cell">${d.total_tasks}</td>
-        <td class="num-cell" style="color:var(--success)">${d.completed}</td>
-        <td class="num-cell" style="color:var(--danger)">${d.overdue}</td>
-        <td class="num-cell" style="color:${d.missing_reports_today > 0 ? 'var(--warning)' : 'var(--success)'}">${d.missing_reports_today}</td>
-        <td style="min-width:100px">
-          <div style="display:flex;align-items:center;gap:6px">
-            <div class="dept-bar" style="flex:1"><div class="dept-bar-fill" style="width:${rate}%;background:${barColor}"></div></div>
-            <span style="font-size:11px;color:var(--text-light);white-space:nowrap">${rate}%</span>
-          </div>
-        </td>
-      </tr>`;
-    }).join('');
-    document.getElementById('deptBody').innerHTML = `
-      <table>
-        <thead><tr><th>Department</th><th class="num-cell">Total</th><th class="num-cell">Completed</th><th class="num-cell">Overdue</th><th class="num-cell">Missing Reports</th><th>Completion Rate</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`;
+    var urgent = data.urgent_items || [];
+    if (!urgent.length) {
+      document.getElementById('mgmtUrgentBody').innerHTML = '<table><tbody><tr class="empty-row"><td colspan="7">No urgent items. 🎉</td></tr></tbody></table>';
+    } else {
+      var today = new Date().toISOString().substring(0,10);
+      var rows2 = urgent.map(function(t) {
+        var dl = String(t.deadline||'').substring(0,10);
+        var ov = dl && dl < today;
+        var sk = (t.status||'').toLowerCase().replace(/ /g,'-');
+        var pc = {Critical:'b-critical',High:'b-high',Medium:'b-medium',Low:'b-low'}[t.priority]||'b-low';
+        return '<tr'+(ov?' class="overdue-row"':'')+'>'+
+          '<td style="font-size:12px;color:var(--text-light,#5f6368)">'+(t.tsk_id||'')+'</td>'+
+          '<td style="font-weight:500">'+(t.title||'—')+'</td>'+
+          '<td>'+(t.assigned_emp_id||'—')+'</td>'+
+          '<td style="font-size:12px">'+(t.responsible_dept_id||'—')+'</td>'+
+          '<td><span class="badge '+pc+'">'+(t.priority||'—')+'</span></td>'+
+          '<td><span class="badge b-'+sk+'">'+(t.status||'—')+'</span></td>'+
+          '<td style="color:'+(ov?'var(--danger,#d93025)':'inherit')+'">'+ mgmtFmtDate(t.deadline)+(ov?' ⚠':'')+'</td></tr>';
+      }).join('');
+      document.getElementById('mgmtUrgentBody').innerHTML = '<table><thead><tr><th>ID</th><th>Title</th><th>Assigned</th><th>Dept</th><th>Priority</th><th>Status</th><th>Deadline</th></tr></thead><tbody>'+rows2+'</tbody></table>';
+    }
   }
 
-  // Urgent items
-  const urgent = data.urgent_items || [];
-  if (urgent.length === 0) {
-    document.getElementById('urgentBody').innerHTML =
-      '<table><tbody><tr class="empty-row"><td colspan="6">No urgent items. 🎉</td></tr></tbody></table>';
-  } else {
-    const today = new Date().toISOString().substring(0, 10);
-    const rows = urgent.map(t => {
-      const dl = t.deadline instanceof Date
-        ? t.deadline.toISOString().substring(0, 10)
-        : String(t.deadline || '').substring(0, 10);
-      const isOverdue = dl && dl < today;
-      const statusKey = (t.status || '').toLowerCase().replace(/ /g, '-');
-      const priClass  = { Critical:'b-critical', High:'b-high', Medium:'b-medium', Low:'b-low' }[t.priority] || 'b-low';
-      return `<tr ${isOverdue ? 'class="overdue-row"' : ''}>
-        <td style="font-size:12px;color:var(--text-light)">${t.tsk_id}</td>
-        <td style="font-weight:500">${t.title || '—'}</td>
-        <td>${t.assigned_emp_id || '—'}</td>
-        <td style="font-size:12px;color:var(--text-light)">${t.responsible_dept_id || '—'}</td>
-        <td><span class="badge ${priClass}">${t.priority || '—'}</span></td>
-        <td><span class="badge b-${statusKey}">${t.status || '—'}</span></td>
-        <td style="color:${isOverdue ? 'var(--danger)' : 'inherit'}">${fmtDate(t.deadline)}${isOverdue ? ' ⚠' : ''}</td>
-      </tr>`;
-    }).join('');
-    document.getElementById('urgentBody').innerHTML = `
-      <table>
-        <thead><tr><th>ID</th><th>Title</th><th>Assigned To</th><th>Dept</th><th>Priority</th><th>Status</th><th>Deadline</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`;
+  function mgmtFmtDate(val) {
+    if (!val) return '—';
+    var d = new Date(val);
+    if (isNaN(d)) return String(val).substring(0,10);
+    return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
   }
-}
 
-function fmtDate(val) {
-  if (!val) return '—';
-  const d = val instanceof Date ? val : new Date(val);
-  if (isNaN(d)) return String(val).substring(0, 10);
-  return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
-}
-function showToast(msg, type) {
-  const c = document.getElementById('toastContainer');
-  const t = document.createElement('div');
-  t.className = 'toast toast-' + (type || 'success');
-  t.textContent = msg;
-  c.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
-}
+  function mgmtToast(msg, type) {
+    var c = document.getElementById('mgmtToastContainer');
+    var t = document.createElement('div');
+    t.className = 'mgmt-toast mgmt-toast-' + (type||'success');
+    t.textContent = msg;
+    c.appendChild(t);
+    setTimeout(function(){t.remove();}, 3500);
+  }
+
+  mgmtLoadDashboard();
+})();
 </script>
-</body>
-</html>

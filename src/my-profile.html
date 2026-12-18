@@ -147,19 +147,19 @@
 <div id="toast"></div>
 
 <script>
-  const SESSION  = sessionStorage.getItem('cwms_session');
-  const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+(function() {
 
-  const ROLE_LABELS   = { MGMT: 'Management', DEPT_HEAD: 'Department Head', EMPLOYEE: 'Employee' };
+
+  var ROLE_LABELS   = { MGMT: 'Management', DEPT_HEAD: 'Department Head', EMPLOYEE: 'Employee' };
   const STATUS_BADGES = { Active: 'badge-active', Inactive: 'badge-inactive', 'On Leave': 'badge-on-leave' };
   const ROLE_BADGES   = { MGMT: 'badge-mgmt', DEPT_HEAD: 'badge-depthead', EMPLOYEE: 'badge-employee' };
 
-  document.addEventListener('DOMContentLoaded', loadProfile);
+  document.addEventListener('cwmsPageReady', loadProfile);
 
   function callServer(fn, ...args) {
     return new Promise((resolve, reject) => {
       google.script.run
-        .withSuccessHandler(r => { if (r.success) resolve(r.data); else reject(r); })
+        .withSuccessHandler(r => { if (r && r.success) resolve(r.data); else reject(r || { error: 'NULL_RESPONSE', message: 'Server returned no data.' }); })
         .withFailureHandler(e => reject({ error: 'NETWORK_ERROR', message: e.message }))
         [fn](...args);
     });
@@ -270,6 +270,7 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
+})();
 </script>
 </body>
 </html>

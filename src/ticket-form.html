@@ -109,12 +109,9 @@ textarea{resize:vertical;min-height:80px}
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+(function() {
 
-const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
-const ROLE     = EMPLOYEE.role_code || '';
+var ROLE = EMPLOYEE.role_code || '';
 
 loadTasks();
 loadResolvers();
@@ -127,7 +124,7 @@ function loadTasks() {
       : (cb) => google.script.run.withSuccessHandler(cb).getMyTasks(SESSION_TOKEN);
 
   loadFn(function(res) {
-    if (!res.success) return;
+    if (!res || !res.success) return;
     const active = (res.data || []).filter(t => !['Completed','Cancelled'].includes(t.status));
     const sel = document.getElementById('f_tsk_id');
     sel.innerHTML = '<option value="">— Select task —</option>' +
@@ -138,7 +135,7 @@ function loadTasks() {
 function loadResolvers() {
   google.script.run
     .withSuccessHandler(function(res) {
-      if (!res.success) return;
+      if (!res || !res.success) return;
       const resolvers = (res.data || []).filter(e => e.role_code !== 'EMPLOYEE' && e.employment_status === 'Active');
       const sel = document.getElementById('f_resolver');
       sel.innerHTML = '<option value="">— Auto / None —</option>' +
@@ -168,7 +165,7 @@ function raiseTicket() {
   google.script.run
     .withSuccessHandler(function(res) {
       btn.disabled = false; btn.textContent = 'Raise Ticket';
-      if (!res.success) { document.getElementById('formError').textContent = res.message || 'Failed.'; return; }
+      if (!res || !res.success) { document.getElementById('formError').textContent = res.message || 'Failed.'; return; }
       showToast('Ticket ' + res.data.tkt_id + ' raised!', 'success');
       resetForm();
     })
@@ -196,6 +193,11 @@ function showToast(msg, type) {
   setTimeout(() => t.remove(), 4000);
 }
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Expose functions used by inline onclick attributes
+  window.raiseTicket = raiseTicket;
+
+})();
 </script>
 </body>
 </html>

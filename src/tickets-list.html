@@ -142,12 +142,9 @@ select{padding:8px 12px;border:1px solid var(--border);border-radius:4px;font-si
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+(function() {
 
-const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
-const ROLE     = EMPLOYEE.role_code || '';
+var ROLE = EMPLOYEE.role_code || '';
 
 let allTickets   = [];
 let currentView  = 'mine';
@@ -174,7 +171,7 @@ function loadTickets(view) {
   document.getElementById('ticketTbody').innerHTML = '<tr class="empty"><td colspan="8">Loading…</td></tr>';
 
   const cb = function(res) {
-    if (!res.success) { showToast(res.message || 'Load failed.', 'error'); return; }
+    if (!res || !res.success) { showToast(res.message || 'Load failed.', 'error'); return; }
     allTickets = res.data || [];
     filterTickets();
   };
@@ -341,7 +338,7 @@ function submitAction(tktId) {
 
 function handleActionResult(res, btn) {
   btn.disabled = false;
-  if (!res.success) { showToast(res.message || 'Action failed.', 'error'); return; }
+  if (!res || !res.success) { showToast(res.message || 'Action failed.', 'error'); return; }
   showToast(res.data.message || 'Done.', 'success');
   closeModal();
   loadTickets(currentView);
@@ -371,6 +368,16 @@ function showToast(msg, type) {
   setTimeout(() => t.remove(), 4000);
 }
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Expose functions used by inline onclick attributes
+  window.closeModal = closeModal;
+  window.openTicketModal = openTicketModal;
+  window.submitAction = submitAction;
+  window.switchView = switchView;
+
+  window.filterTickets = filterTickets;
+  window.toggleActionFields = toggleActionFields;
+})();
 </script>
 </body>
 </html>

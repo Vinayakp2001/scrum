@@ -6,7 +6,6 @@
   <title>CWMS</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     :root {
       --primary:    #1a73e8;
       --danger:     #d93025;
@@ -19,9 +18,7 @@
       --text-light: #5f6368;
       --nav-width:  220px;
     }
-
     html, body { height: 100%; }
-
     body {
       font-family: 'Google Sans', Roboto, Arial, sans-serif;
       background: var(--bg);
@@ -31,226 +28,75 @@
       flex-direction: column;
     }
 
-    /* ============================================================
-       Top bar
-       ============================================================ */
+    /* ── Topbar ── */
     .topbar {
-      height: 56px;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      padding: 0 20px;
-      flex-shrink: 0;
-      gap: 16px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
+      height: 56px; background: #fff; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 20px;
+      flex-shrink: 0; gap: 16px; position: sticky; top: 0; z-index: 100;
     }
-    .topbar-logo {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--primary);
-      letter-spacing: .04em;
-      text-transform: uppercase;
-    }
-    .topbar-sep { flex: 1; }
-    .topbar-user {
-      font-size: 13px;
-      color: var(--text-light);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 220px;
-    }
-    .topbar-role {
-      display: inline-block;
-      padding: 2px 10px;
-      background: #e8f0fe;
-      color: var(--primary);
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-    .btn-signout {
-      padding: 6px 14px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      font-size: 13px;
-      font-family: inherit;
-      color: var(--text-light);
-      background: #fff;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
+    .topbar-logo { font-size: 15px; font-weight: 600; color: var(--primary); letter-spacing: .04em; text-transform: uppercase; }
+    .topbar-sep  { flex: 1; }
+    .topbar-user { font-size: 13px; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .topbar-role { display: inline-block; padding: 2px 10px; background: #e8f0fe; color: var(--primary); border-radius: 12px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .btn-signout { padding: 6px 14px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; font-family: inherit; color: var(--text-light); background: #fff; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
     .btn-signout:hover { background: var(--bg); }
+    .btn-hamburger { display: none; background: none; border: none; font-size: 20px; cursor: pointer; padding: 4px 8px; color: var(--text); flex-shrink: 0; }
 
-    /* ============================================================
-       Body layout: sidebar + main
-       ============================================================ */
-    .shell {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-      min-height: 0;
-    }
+    /* ── Layout ── */
+    .shell { display: flex; flex: 1; overflow: hidden; min-height: 0; }
 
-    /* ============================================================
-       Sidebar nav
-       ============================================================ */
-    .sidebar {
-      width: var(--nav-width);
-      background: #fff;
-      border-right: 1px solid var(--border);
-      flex-shrink: 0;
-      overflow-y: auto;
-      padding: 16px 0;
-    }
-
-    .nav-section-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--text-light);
-      padding: 12px 20px 4px;
-    }
-    .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 20px;
-      cursor: pointer;
-      color: var(--text);
-      font-size: 14px;
-      border-left: 3px solid transparent;
-      transition: background .12s;
-      user-select: none;
-    }
+    /* ── Sidebar ── */
+    .sidebar { width: var(--nav-width); background: #fff; border-right: 1px solid var(--border); flex-shrink: 0; overflow-y: auto; padding: 16px 0; }
+    .nav-section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-light); padding: 12px 20px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; cursor: pointer; color: var(--text); font-size: 14px; border-left: 3px solid transparent; transition: background .12s; user-select: none; }
     .nav-item:hover { background: var(--bg); }
-    .nav-item.active {
-      background: #e8f0fe;
-      color: var(--primary);
-      border-left-color: var(--primary);
-      font-weight: 500;
-    }
+    .nav-item.active { background: #e8f0fe; color: var(--primary); border-left-color: var(--primary); font-weight: 500; }
     .nav-icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
 
-    /* ============================================================
-       Main content area (iframe)
-       ============================================================ */
-    .main { flex: 1; overflow: hidden; }
-    .main iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
+    /* ── Main content area ── */
+    .main { flex: 1; overflow-y: auto; position: relative; }
 
-    /* ============================================================
-       Welcome / placeholder
-       ============================================================ */
-    .welcome-pane {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      flex-direction: column;
-      gap: 12px;
-      color: var(--text-light);
-      text-align: center;
-      padding: 32px;
-    }
+    /* ── Page container — injected content goes here ── */
+    #pageContent { min-height: 100%; }
+
+    /* ── Welcome pane ── */
+    .welcome-pane { display: flex; align-items: center; justify-content: center; height: 100%; flex-direction: column; gap: 12px; color: var(--text-light); text-align: center; padding: 32px; min-height: 400px; }
     .welcome-pane .big-icon { font-size: 48px; margin-bottom: 8px; }
     .welcome-pane h2 { font-size: 20px; font-weight: 500; color: var(--text); }
-    .welcome-pane p { font-size: 14px; }
 
-    /* ============================================================
-       Hamburger button — hidden on desktop
-       ============================================================ */
-    .btn-hamburger {
-      display: none;
-      background: none;
-      border: none;
-      font-size: 20px;
-      cursor: pointer;
-      padding: 4px 8px;
-      color: var(--text);
-      flex-shrink: 0;
-    }
+    /* ── Loading spinner ── */
+    .spinner-overlay { display: none; position: absolute; inset: 0; background: rgba(255,255,255,.7); align-items: center; justify-content: center; z-index: 50; }
+    .spinner-overlay.show { display: flex; }
+    .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ============================================================
-       Mobile breakpoint
-       ============================================================ */
+    /* ── Mobile ── */
+    .sidebar-overlay { display: none; position: fixed; inset: 56px 0 0 0; background: rgba(0,0,0,.3); z-index: 199; }
+    .sidebar-overlay.show { display: block; }
     @media (max-width: 768px) {
       .btn-hamburger { display: block; }
-
-      .sidebar {
-        position: fixed;
-        top: 56px;
-        left: 0;
-        height: calc(100% - 56px);
-        z-index: 200;
-        transform: translateX(-100%);
-        transition: transform 0.2s ease;
-        box-shadow: 2px 0 8px rgba(0,0,0,0.15);
-      }
-
-      .sidebar.open {
-        transform: translateX(0);
-      }
-
-      .sidebar-overlay {
-        display: none;
-        position: fixed;
-        inset: 56px 0 0 0;
-        background: rgba(0,0,0,0.3);
-        z-index: 199;
-      }
-
-      .sidebar-overlay.show { display: block; }
+      .sidebar { position: fixed; top: 56px; left: 0; height: calc(100% - 56px); z-index: 200; transform: translateX(-100%); transition: transform 0.2s ease; box-shadow: 2px 0 8px rgba(0,0,0,.15); }
+      .sidebar.open { transform: translateX(0); }
     }
-
-    /* ============================================================
-       Loading spinner
-       ============================================================ */
-    .spinner-overlay {
-      display: none;
-      position: absolute;
-      inset: 0;
-      background: rgba(255,255,255,.7);
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-    }
-    .spinner-overlay.show { display: flex; }
-    .spinner {
-      width: 32px;
-      height: 32px;
-      border: 3px solid var(--border);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin .7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
-<!-- Session data injected by server-side templating -->
 <script>
+  // Session globals — available to all injected page scripts
   const SESSION_TOKEN = '<?= sessionToken ?>';
   const EMPLOYEE      = <?!= employee ?>;
 
-  sessionStorage.setItem('cwms_session',  SESSION_TOKEN);
-  sessionStorage.setItem('cwms_employee', JSON.stringify(EMPLOYEE));
+  // Expose for any page script that reads these by name
+  window.SESSION_TOKEN = SESSION_TOKEN;
+  window.EMPLOYEE      = EMPLOYEE;
+  window.SESSION       = SESSION_TOKEN;  // some pages use SESSION instead of SESSION_TOKEN
+  window.EMP           = EMPLOYEE;       // some pages use EMP instead of EMPLOYEE
 </script>
 
-<!-- Top bar -->
+<!-- Topbar -->
 <div class="topbar">
-  <button class="btn-hamburger" onclick="toggleSidebar()" id="hamburgerBtn">☰</button>
+  <button class="btn-hamburger" onclick="toggleSidebar()">☰</button>
   <div class="topbar-logo">CWMS</div>
   <div class="topbar-sep"></div>
   <div class="topbar-user" id="topbarUser"></div>
@@ -258,137 +104,91 @@
   <button class="btn-signout" onclick="signOut()">Sign out</button>
 </div>
 
-<!-- Shell: sidebar + main -->
+<!-- Shell -->
 <div class="shell">
-
-  <!-- Sidebar -->
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
-  <nav class="sidebar" id="sidebar">
-    <!-- nav items injected by JS based on role -->
-  </nav>
-
-  <!-- Main area -->
+  <nav class="sidebar" id="sidebar"></nav>
   <main class="main" id="mainArea">
-    <div class="welcome-pane" id="welcomePane">
-      <div class="big-icon">👋</div>
-      <h2 id="welcomeHeading">Welcome</h2>
-      <p id="welcomeSubtext">Select a section from the sidebar to get started.</p>
+    <div class="spinner-overlay" id="spinnerOverlay"><div class="spinner"></div></div>
+    <div id="pageContent">
+      <div class="welcome-pane">
+        <div class="big-icon">👋</div>
+        <h2 id="welcomeHeading">Welcome</h2>
+        <p>Select a section from the sidebar to get started.</p>
+      </div>
     </div>
   </main>
-
 </div>
 
 <script>
-  /* ==================================================================
-   * Mobile sidebar functions
-   * ================================================================== */
-  function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('show');
-  }
+  /* ── Mobile sidebar ── */
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('show'); }
+  function closeSidebar()  { document.getElementById('sidebar').classList.remove('open');  document.getElementById('sidebarOverlay').classList.remove('show'); }
 
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('show');
-  }
-
-  /* ==================================================================
-   * Constants & helpers
-   * ================================================================== */
+  /* ── Topbar ── */
   const ROLE_LABELS = { MGMT: 'Management', DEPT_HEAD: 'Dept Head', EMPLOYEE: 'Employee' };
+  document.getElementById('topbarUser').textContent    = EMPLOYEE.full_name || '';
+  document.getElementById('topbarRole').textContent    = ROLE_LABELS[EMPLOYEE.role_code] || EMPLOYEE.role_code;
+  document.getElementById('welcomeHeading').textContent = 'Welcome, ' + (EMPLOYEE.full_name || '').split(' ')[0];
 
-  /* ==================================================================
-   * Render top bar
-   * ================================================================== */
-  document.getElementById('topbarUser').textContent  = EMPLOYEE.full_name || '';
-  document.getElementById('topbarRole').textContent  = ROLE_LABELS[EMPLOYEE.role_code] || EMPLOYEE.role_code;
-  document.getElementById('welcomeHeading').textContent =
-    'Welcome, ' + (EMPLOYEE.full_name || '').split(' ')[0];
-
-  /* ==================================================================
-   * Navigation definition — items are shown/hidden by role
-   * ================================================================== */
+  /* ── Nav definition ── */
   const NAV = [
-    // ── All roles ──
-    {
-      section: 'My Work',
-      items: [
-        { id: 'employee-portal', label: 'Dashboard',     icon: '🏠', page: 'employee-portal', roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-        { id: 'my-profile',    label: 'My Profile',    icon: '👤', page: 'my-profile',    roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-        { id: 'my-tasks',      label: 'My Tasks',      icon: '✅', page: 'task-detail',   roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-        { id: 'task-create',   label: 'Create Task',   icon: '➕', page: 'task-create',   roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-        { id: 'my-projects',   label: 'Projects',      icon: '📂', page: 'project-view',  roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-        { id: 'daily-report',  label: 'Daily Report',  icon: '📋', page: 'daily-report',  roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-        { id: 'my-tickets',    label: 'My Tickets',    icon: '🎫', page: 'tickets-list',  roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-        { id: 'raise-ticket',  label: 'Raise Ticket',  icon: '🚨', page: 'ticket-form',   roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
-      ]
-    },
-    // ── DEPT_HEAD + MGMT ──
-    {
-      section: 'Department',
-      items: [
-        { id: 'dept-dashboard',  label: 'Dept Dashboard', icon: '📉', page: 'dept-dashboard',       roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'dept-roster',     label: 'Team Roster',    icon: '👥', page: 'employee-management',   roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'dept-tasks',      label: 'Dept Tasks',     icon: '📌', page: 'task-detail',           roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'dept-tickets',    label: 'Dept Tickets',   icon: '🎟️', page: 'tickets-list',           roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'report-status',   label: 'Report Status',  icon: '📊', page: 'report-status',          roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'approvals-queue', label: 'Approvals Queue',icon: '✔️', page: 'approvals-queue',        roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'sprint-planner',  label: 'Sprint Planner', icon: '🗓️', page: 'sprint-planner',         roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'sprint-review',   label: 'Sprint Review',  icon: '📈', page: 'sprint-review',          roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'cdr-manager',     label: 'CDR Manager',    icon: '🔀', page: 'cdr-manager',            roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'cdr-form',        label: 'Raise CDR',      icon: '📨', page: 'cdr-form',               roles: ['DEPT_HEAD','MGMT'] },
-        { id: 'project-financials', label: 'Project Financials', icon: '💰', page: 'project-financials', roles: ['DEPT_HEAD','MGMT'] },
-      ]
-    },
-    // ── MGMT only ──
-    {
-      section: 'Management',
-      items: [
-        { id: 'mgmt-dashboard',  label: 'Dashboard',     icon: '📊', page: 'management-dashboard', roles: ['MGMT'] },
-        { id: 'emp-mgmt',        label: 'All Employees', icon: '🏢', page: 'employee-management',  roles: ['MGMT'] },
-        { id: 'clients',         label: 'Clients',       icon: '🏷️',  page: 'client-management',    roles: ['MGMT'] },
-        { id: 'all-projects',    label: 'All Projects',  icon: '🗂️',  page: 'project-view',          roles: ['MGMT'] },
-        { id: 'all-tasks',       label: 'All Tasks',     icon: '📋',  page: 'task-detail',            roles: ['MGMT'] },
-        { id: 'all-tickets',     label: 'All Tickets',   icon: '🎫',  page: 'tickets-list',           roles: ['MGMT'] },
-        { id: 'invoices',        label: 'Invoices',      icon: '🧾',  page: 'invoice-detail',         roles: ['MGMT'] },
-      ]
-    }
+    { section: 'My Work', items: [
+      { id: 'employee-portal', label: 'Dashboard',    icon: '🏠', page: 'employee-portal', roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+      { id: 'my-profile',      label: 'My Profile',   icon: '👤', page: 'my-profile',      roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+      { id: 'my-tasks',        label: 'My Tasks',     icon: '✅', page: 'task-detail',     roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+      { id: 'task-create',     label: 'Create Task',  icon: '➕', page: 'task-create',     roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+      { id: 'my-projects',     label: 'Projects',     icon: '📂', page: 'project-view',    roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+      { id: 'daily-report',    label: 'Daily Report', icon: '📋', page: 'daily-report',    roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+      { id: 'my-tickets',      label: 'My Tickets',   icon: '🎫', page: 'tickets-list',    roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+      { id: 'raise-ticket',    label: 'Raise Ticket', icon: '🚨', page: 'ticket-form',     roles: ['EMPLOYEE','DEPT_HEAD','MGMT'] },
+    ]},
+    { section: 'Department', items: [
+      { id: 'dept-dashboard',     label: 'Dept Dashboard',     icon: '📉', page: 'dept-dashboard',      roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'dept-roster',        label: 'Team Roster',        icon: '👥', page: 'employee-management',  roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'report-status',      label: 'Report Status',      icon: '📊', page: 'report-status',        roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'approvals-queue',    label: 'Approvals Queue',    icon: '✔️', page: 'approvals-queue',      roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'sprint-planner',     label: 'Sprint Planner',     icon: '🗓️', page: 'sprint-planner',       roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'sprint-review',      label: 'Sprint Review',      icon: '📈', page: 'sprint-review',        roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'cdr-manager',        label: 'CDR Manager',        icon: '🔀', page: 'cdr-manager',          roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'cdr-form',           label: 'Raise CDR',          icon: '📨', page: 'cdr-form',             roles: ['DEPT_HEAD','MGMT'] },
+      { id: 'project-financials', label: 'Project Financials', icon: '💰', page: 'project-financials',   roles: ['DEPT_HEAD','MGMT'] },
+    ]},
+    { section: 'Management', items: [
+      { id: 'mgmt-dashboard', label: 'Dashboard',     icon: '📊', page: 'management-dashboard', roles: ['MGMT'] },
+      { id: 'emp-mgmt',       label: 'All Employees', icon: '🏢', page: 'employee-management',  roles: ['MGMT'] },
+      { id: 'clients',        label: 'Clients',       icon: '🏷️',  page: 'client-management',    roles: ['MGMT'] },
+      { id: 'all-projects',   label: 'All Projects',  icon: '🗂️',  page: 'project-view',          roles: ['MGMT'] },
+      { id: 'all-tasks',      label: 'All Tasks',     icon: '📋',  page: 'task-detail',           roles: ['MGMT'] },
+      { id: 'all-tickets',    label: 'All Tickets',   icon: '🎫',  page: 'tickets-list',          roles: ['MGMT'] },
+      { id: 'invoices',       label: 'Invoices',      icon: '🧾',  page: 'invoice-detail',        roles: ['MGMT'] },
+    ]}
   ];
 
-  /* ==================================================================
-   * Build sidebar
-   * ================================================================== */
-  const role = EMPLOYEE.role_code;
+  /* ── Build sidebar ── */
+  const role    = EMPLOYEE.role_code;
   const sidebar = document.getElementById('sidebar');
-
-  NAV.forEach(section => {
-    const visibleItems = section.items.filter(item => item.roles.includes(role));
-    if (!visibleItems.length) return;
-
-    const label = document.createElement('div');
-    label.className = 'nav-section-label';
-    label.textContent = section.section;
-    sidebar.appendChild(label);
-
-    visibleItems.forEach(item => {
+  NAV.forEach(function(section) {
+    const visible = section.items.filter(function(item) { return item.roles.includes(role); });
+    if (!visible.length) return;
+    const lbl = document.createElement('div');
+    lbl.className = 'nav-section-label';
+    lbl.textContent = section.section;
+    sidebar.appendChild(lbl);
+    visible.forEach(function(item) {
       const el = document.createElement('div');
       el.className = 'nav-item';
       el.id = 'nav-' + item.id;
-      el.innerHTML = `<span class="nav-icon">${item.icon}</span><span>${item.label}</span>`;
-      el.onclick = () => navigate(item);
+      el.innerHTML = '<span class="nav-icon">' + item.icon + '</span><span>' + item.label + '</span>';
+      el.onclick = function() { closeSidebar(); navigateTo(item); };
       sidebar.appendChild(el);
     });
   });
 
-  /* ==================================================================
-   * Navigation
-   * ================================================================== */
+  /* ── Navigation — inject page HTML directly into DOM ── */
   let activeNavId = null;
 
-  function navigate(item) {
-    closeSidebar(); // close sidebar on mobile after nav tap
-
-    // Update active state
+  function navigateTo(item) {
     if (activeNavId) {
       const prev = document.getElementById('nav-' + activeNavId);
       if (prev) prev.classList.remove('active');
@@ -396,60 +196,63 @@
     activeNavId = item.id;
     const curr = document.getElementById('nav-' + item.id);
     if (curr) curr.classList.add('active');
-
-    // Load the page into the main area
     loadPage(item.page);
   }
 
+  // Called by page scripts that do navigate('page-name')
+  function navigate(pageName) {
+    var found = null;
+    NAV.forEach(function(section) {
+      section.items.forEach(function(item) {
+        if (item.page === pageName && !found) found = item;
+      });
+    });
+    if (found) navigateTo(found);
+  }
+
   function loadPage(pageName) {
-    const main = document.getElementById('mainArea');
+    const spinner = document.getElementById('spinnerOverlay');
+    const content = document.getElementById('pageContent');
 
-    // Remove welcome pane and existing iframes
-    main.innerHTML = '';
+    spinner.classList.add('show');
+    content.innerHTML = '';
 
-    const spinner = document.createElement('div');
-    spinner.className = 'spinner-overlay show';
-    spinner.innerHTML = '<div class="spinner"></div>';
-    main.style.position = 'relative';
-    main.appendChild(spinner);
-
-    // Apps Script HTML Service: use google.script.run to get the page content
-    // then render it inside a sandboxed iframe
     google.script.run
       .withSuccessHandler(function(html) {
-        main.removeChild(spinner);
+        spinner.classList.remove('show');
         if (!html) {
-          main.innerHTML =
-            '<div class="welcome-pane"><div class="big-icon">🚧</div><h2>Page not found</h2><p>This module is not available.</p></div>';
+          content.innerHTML = '<div class="welcome-pane"><div class="big-icon">🚧</div><h2>Page not found</h2><p>This module is not available.</p></div>';
           return;
         }
-        const iframe = document.createElement('iframe');
-        iframe.style.cssText = 'width:100%;height:100%;border:none;display:block';
-        iframe.srcdoc = html;
-        main.appendChild(iframe);
+        // Inject HTML into DOM — scripts inside will execute in this window's
+        // context and can access SESSION_TOKEN, EMPLOYEE, google.script.run
+        content.innerHTML = html;
+        // Re-execute any <script> tags (innerHTML doesn't run them)
+        Array.from(content.querySelectorAll('script')).forEach(function(oldScript) {
+          const newScript = document.createElement('script');
+          if (oldScript.src) {
+            newScript.src = oldScript.src;
+          } else {
+            newScript.textContent = oldScript.textContent;
+          }
+          document.head.appendChild(newScript);
+          document.head.removeChild(newScript);
+        });
+        // DOMContentLoaded has already fired — pages listen for this instead
+        document.dispatchEvent(new Event('cwmsPageReady'));
       })
       .withFailureHandler(function(err) {
-        main.removeChild(spinner);
-        main.innerHTML =
-          '<div class="welcome-pane"><div class="big-icon">⚠️</div><h2>Load Error</h2>' +
-          '<p>' + (err.message || 'Failed to load page.') + '</p></div>';
+        spinner.classList.remove('show');
+        content.innerHTML = '<div class="welcome-pane"><div class="big-icon">⚠️</div><h2>Load Error</h2><p>' + ((err && err.message) || 'Failed to load page.') + '</p></div>';
       })
       .getPageContent(pageName, SESSION_TOKEN);
   }
 
-  /* ==================================================================
-   * Sign out
-   * ================================================================== */
+  /* ── Sign out ── */
   function signOut() {
     google.script.run
-      .withSuccessHandler(function() {
-        sessionStorage.clear();
-        window.location.reload();
-      })
-      .withFailureHandler(function() {
-        sessionStorage.clear();
-        window.location.reload();
-      })
+      .withSuccessHandler(function() { window.location.reload(); })
+      .withFailureHandler(function()  { window.location.reload(); })
       .logout(SESSION_TOKEN);
   }
 </script>

@@ -114,15 +114,15 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  const SESSION = sessionStorage.getItem('cwms_session');
-  const EMP     = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
+(function() {
+
 
   let allInvoices = [];
 
   // ── Bootstrap ─────────────────────────────────────────────────────────────
   google.script.run
     .withSuccessHandler(function(r) {
-      if (!r.success) { showToast('Failed to load invoices.'); return; }
+      if (!r || !r.success) { showToast('Failed to load invoices.'); return; }
       allInvoices = r.data || [];
       applyFilter();
     })
@@ -252,7 +252,7 @@
     if (!confirm('Approve this invoice? It will move to Draft status.')) return;
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Invoice approved.');
         closeDetailPanel();
         refreshInvoices();
@@ -265,7 +265,7 @@
     if (!confirm('Send this invoice to the client by email?')) return;
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Invoice sent to client.');
         closeDetailPanel();
         refreshInvoices();
@@ -279,7 +279,7 @@
     if (date === null) return; // cancelled
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Invoice marked as Paid.');
         closeDetailPanel();
         refreshInvoices();
@@ -291,7 +291,7 @@
   function refreshInvoices() {
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) return;
+        if (!r || !r.success) return;
         allInvoices = r.data || [];
         applyFilter();
       })
@@ -313,6 +313,17 @@
     t.classList.add('show');
     setTimeout(function() { t.classList.remove('show'); }, 3000);
   }
+
+  // Expose functions used by inline onclick attributes
+  window.approveInvoice = approveInvoice;
+  window.closeDetail = closeDetail;
+  window.closeDetailPanel = closeDetailPanel;
+  window.markPaid = markPaid;
+  window.openDetail = openDetail;
+  window.sendInvoice = sendInvoice;
+
+  window.applyFilter = applyFilter;
+})();
 </script>
 </body>
 </html>

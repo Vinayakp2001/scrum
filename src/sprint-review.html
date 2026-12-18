@@ -151,13 +151,13 @@ tr:hover td{background:#f8f9fa}
 <div id="historySection"></div>
 
 <script>
-const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
-const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+(function() {
+
 
 let allSprints    = [];
 let currentSprId  = null;
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('cwmsPageReady', () => {
   document.getElementById('deptLabel').textContent = 'Dept: ' + (EMPLOYEE.dept_id || '') + ' · ' + (EMPLOYEE.full_name || '');
   loadAll();
 });
@@ -345,7 +345,7 @@ function submitComplete() {
 
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         showToast(res.data.message, 'success');
         closeCompleteModal();
         document.getElementById('reviewNotes').value = '';
@@ -373,6 +373,16 @@ function showToast(msg, type) {
   c.appendChild(t);
   setTimeout(() => t.remove(), 3500);
 }
+
+  // Expose functions used by inline onclick attributes
+  window.closeCompleteModal = closeCompleteModal;
+  window.loadAll = loadAll;
+  window.openCompleteModal = openCompleteModal;
+  window.submitComplete = submitComplete;
+  window.toggleHistory = toggleHistory;
+
+  window.onSprintChange = onSprintChange;
+})();
 </script>
 </body>
 </html>

@@ -97,6 +97,13 @@ const SHEET_HEADERS = {
  * Run this once after the initial 17 sheets already exist.
  */
 function createCrmSheets() {
+  // Set all required Script Properties on this project
+  PropertiesService.getScriptProperties().setProperties({
+    'SPREADSHEET_ID': '1Snd5dA4EXaaiMRAwpmpHBnx57V39XEiXiobIClHJ5Bo',
+    'GOOGLE_CLIENT_ID': '7624272042-t5b6nu9pesu3hur8b60g802rg028gjbk.apps.googleusercontent.com'
+  });
+  console.log('[Fix] SPREADSHEET_ID set: ' + PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID'));
+  console.log('[Fix] GOOGLE_CLIENT_ID set: ' + PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID'));
   const ss = getSpreadsheet();
   const CRM_SHEETS = {
     ProjectMilestones: [
@@ -190,4 +197,59 @@ function createAllSheets() {
   }
 
   console.log(`[Setup] Done. Created: ${created}, already existed: ${skipped}. Total sheets: ${ss.getSheets().length}`);
+}
+
+/**
+ * TEMPORARY — run once to set SPREADSHEET_ID on this project, then this function can be ignored.
+ */
+function fixScriptProperty() {
+  PropertiesService.getScriptProperties().setProperty(
+    'SPREADSHEET_ID',
+    '1Snd5dA4EXaaiMRAwpmpHBnx57V39XEiXiobIClHJ5Bo'
+  );
+  const val = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  console.log('[Fix] SPREADSHEET_ID is now: ' + val);
+}
+// ---------------------------------------------------------------------------
+// finishSetup()
+// FINAL SETUP — run this ONCE from the Apps Script editor as the owner.
+//   1. Sets DEFAULT_MGMT_OVERSIGHT_EMP_ID = EMP-001 in the Config sheet.
+//   2. Registers all 6 time-based triggers via setupTriggers().
+//
+// NOTE — spreadsheet sharing is intentionally NOT done here. Drive service would
+// add the sensitive `drive` scope to the consent screen every visiting
+// employee sees under USER_ACCESSING. Share the sheet once instead via the
+// Cloud Shell curl block or the Drive UI (see .kiro/steering/12-session-handoff.md).
+//
+// IMPORTANT — before the first run: open Setup.gs in the Apps Script editor and
+// press Ctrl+S once. Saves made in the editor refresh Apps Script's scope
+// detection, so the authorization popup for this run includes the new
+// `script.scriptapp` (triggers) permission. API/clasp pushes alone do not.
+// ---------------------------------------------------------------------------
+function finishSetup() {
+  const results = [];
+
+  // --- 1. Set default mgmt oversight employee ---
+  try {
+    setConfigValue('DEFAULT_MGMT_OVERSIGHT_EMP_ID', 'EMP-001');
+    results.push('CONFIG DEFAULT_MGMT_OVERSIGHT_EMP_ID = EMP-001');
+  } catch (err) {
+    results.push('CONFIG STEP ERROR — ' + err.message);
+  }
+
+  // --- 2. Register triggers ---
+  try {
+    results.push(setupTriggers());
+  } catch (err) {
+    results.push('TRIGGER STEP ERROR — ' + err.message);
+  }
+
+  // --- 3. Sharing reminder (manual one-time step, see handoff doc) ---
+  results.push('SHARE REMINDER — share the spreadsheet as Editor with: ' +
+    'amahawar082@gmail.com, prajapatbijendra7@gmail.com, ' +
+    'vinayakpsarthi@gmail.com, yaduveermahawer@gmail.com ' +
+    '(Cloud Shell curl block or Drive UI).');
+
+  console.log('[Setup] finishSetup results:\n' + results.join('\n'));
+  return results.join('\n');
 }

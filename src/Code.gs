@@ -1,34 +1,41 @@
 /**
  * CWMS — Code.gs
- * Top-level entry point for the Apps Script web app.
- * doGet() serves the authenticated shell. getPageContent() serves page HTML.
+ * Web app entry point. doGet() serves app.html as the shell.
+ * Page content is fetched via getPageContent() and injected into the DOM —
+ * no nested iframes. google.script.run works throughout.
  */
 
 // ---------------------------------------------------------------------------
-// Page access control — which roles can load which page
+// Page access control
 // ---------------------------------------------------------------------------
 const ALL_PAGES   = ['employee-portal', 'my-profile', 'task-detail', 'task-create',
                      'project-view', 'daily-report', 'tickets-list', 'ticket-form'];
 const DEPT_PAGES  = ['dept-dashboard', 'employee-management', 'report-status',
                      'approvals-queue', 'sprint-planner', 'sprint-review',
                      'cdr-manager', 'cdr-form', 'project-financials'];
-const MGMT_PAGES  = ['management-dashboard', 'client-management', 'invoice-detail'];
+const MGMT_PAGES  = ['management-dashboard', 'client-management', 'invoice-detail',
+                     'employee-management', 'report-status', 'approvals-queue',
+                     'sprint-planner', 'sprint-review', 'cdr-manager', 'cdr-form',
+                     'project-financials', 'dept-dashboard'];
 
 /**
- * Web app entry point. Authenticates the requesting Google user via
- * Apps Script USER_ACCESSING and serves the app shell or an error page.
- * @param {Object} e - Event object from Apps Script
- * @returns {HtmlOutput}
+ * Web app entry point. Authenticates via Apps Script native auth,
+ * creates a session, and serves the app shell (app.html).
  */
 function doGet(e) {
   try {
+    // Under a USER_ACCESSING deployment the script runs as the visiting user,
+    // so getActiveUser().getEmail() reliably returns their email on every call.
     const userEmail = Session.getActiveUser().getEmail();
 
     if (!userEmail) {
+      // Should not happen under USER_ACCESSING (Google sign-in is enforced
+      // before doGet runs). Serve the static access-denied page rather than
+      // looping redirects.
+      console.error('[Code] doGet — no user email available.');
       return _serveStaticPage('access-denied', 'Access Denied');
     }
 
-    // Attempt login by email
     const loginResult = loginByEmail(userEmail);
 
     if (!loginResult.success) {
@@ -40,8 +47,7 @@ function doGet(e) {
 
     const { sessionToken, employee } = loginResult.data;
 
-    // Serve the app shell with session data injected
-    const template = HtmlService.createTemplateFromFile('app');
+    const template        = HtmlService.createTemplateFromFile('app');
     template.sessionToken = sessionToken;
     template.employee     = JSON.stringify(employee);
 
@@ -57,11 +63,12 @@ function doGet(e) {
 }
 
 /**
- * Serves a named page's HTML to the app shell iframe.
- * Called via google.script.run from app.html.
- * @param {string} pageName - Page identifier
- * @param {string} sessionToken - Caller's session token
- * @returns {string|null} HTML string or null if not authorised / not found
+ * Returns the raw HTML string for a page so app.html can inject it into
+ * the DOM directly (no nested iframe). Called via google.script.run.
+ *
+ * @param {string} pageName
+ * @param {string} sessionToken
+ * @returns {string|null}
  */
 function getPageContent(pageName, sessionToken) {
   try {
@@ -70,16 +77,18 @@ function getPageContent(pageName, sessionToken) {
 
     const role = auth.employee.role_code;
 
-    // Determine if the role can access this page
-    const canAccess = ALL_PAGES.includes(pageName) ||
-      (DEPT_PAGES.includes(pageName) && (role === 'DEPT_HEAD' || role === 'MGMT')) ||
+    const canAccess =
+      ALL_PAGES.includes(pageName) ||
+      (DEPT_PAGES.includes(pageName)  && (role === 'DEPT_HEAD' || role === 'MGMT')) ||
       (MGMT_PAGES.includes(pageName) && role === 'MGMT');
 
     if (!canAccess) {
-      console.log('[Code] ' + role + ' attempted to access restricted page: ' + pageName);
+      console.log('[Code] ' + role + ' attempted restricted page: ' + pageName);
       return null;
     }
 
+    // Pages are plain HTML — no server-side templating needed here because
+    // SESSION_TOKEN and EMPLOYEE are set as globals by app.html before injection.
     return HtmlService.createHtmlOutputFromFile(pageName).getContent();
 
   } catch (err) {
@@ -98,10 +107,8 @@ function _serveStaticPage(filename, title) {
 }
 
 /**
- * Includes an HTML file's content into a template.
- * Usage in .html files: <?!= include('css') ?>
- * @param {string} filename - The .html filename without extension
- * @returns {string} Raw HTML content
+ * Includes an HTML file's raw content into a template.
+ * Usage: <?!= include('filename') ?>
  */
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();

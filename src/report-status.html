@@ -111,12 +111,8 @@ tr:hover td{background:#f8f9fa}
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
-
-const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
-const isMgmt   = EMPLOYEE.role_code === 'MGMT';
+(function() {
+var isMgmt = EMPLOYEE.role_code === 'MGMT';
 
 // Set today as default date
 const today = new Date().toISOString().slice(0, 10);
@@ -128,7 +124,7 @@ function loadStatus() {
 
   google.script.run
     .withSuccessHandler(function(res) {
-      if (!res.success) { showToast(res.message || 'Failed to load.', 'error'); return; }
+      if (!res || !res.success) { showToast(res.message || 'Failed to load.', 'error'); return; }
       renderTable(res.data || []);
     })
     .withFailureHandler(err => showToast('Error: ' + (err.message || err), 'error'))
@@ -210,6 +206,13 @@ function showToast(msg, type) {
   setTimeout(() => t.remove(), 4000);
 }
 function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Expose functions used by inline onclick attributes
+  window.closeModal = closeModal;
+  window.loadStatus = loadStatus;
+  window.viewReport = viewReport;
+
+})();
 </script>
 </body>
 </html>

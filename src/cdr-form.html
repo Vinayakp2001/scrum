@@ -144,20 +144,14 @@ input:disabled,select:disabled{background:#f1f3f4;color:var(--text-light)}
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || '');
+(function() {
 
-const EMPLOYEE = (() => {
-  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
-  catch(e) { return {}; }
-})();
 
 let departments = [];
 let myTasks     = [];
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('cwmsPageReady', () => {
   // Set default deadline to 3 business days from today
   const d = new Date();
   d.setDate(d.getDate() + 3);
@@ -302,6 +296,14 @@ function callServer(fn, ...args) {
       [fn](...args);
   });
 }
+
+  // Expose functions used by inline onclick attributes
+  window.goToCDRManager = goToCDRManager;
+  window.resetForm = resetForm;
+  window.showForm = showForm;
+
+  window.handleSubmit = handleSubmit;
+})();
 </script>
 </body>
 </html>

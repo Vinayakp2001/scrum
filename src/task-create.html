@@ -164,12 +164,9 @@ textarea{resize:vertical;min-height:70px}
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || sessionStorage.getItem('cwms_session') || '');
+(function() {
 
-const EMPLOYEE = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
-const ROLE     = EMPLOYEE.role_code || '';
+var ROLE = EMPLOYEE.role_code || '';
 
 let allEmployees   = [];
 let mgmtEmployees  = [];
@@ -182,12 +179,12 @@ function loadFormData() {
   // Load employees list (scope depends on role)
   if (ROLE === 'MGMT') {
     google.script.run
-      .withSuccessHandler(res => { if (res.success) { allEmployees = res.data; populateEmployeeSelect(); } })
+      .withSuccessHandler(res => { if (res && res.success) { allEmployees = res.data; populateEmployeeSelect(); } })
       .getAllEmployees(SESSION_TOKEN);
   } else {
     google.script.run
       .withSuccessHandler(res => {
-        if (res.success) {
+        if (res && res.success) {
           allEmployees = res.data;
           if (ROLE === 'EMPLOYEE') {
             // Self-only: pre-select self
@@ -201,13 +198,13 @@ function loadFormData() {
 
   // Load depts
   google.script.run
-    .withSuccessHandler(res => { if (res.success) { allDepts = res.data; populateDeptSelect(); } })
+    .withSuccessHandler(res => { if (res && res.success) { allDepts = res.data; populateDeptSelect(); } })
     .getAllDepartments(SESSION_TOKEN);
 
   // Load mgmt employees for oversight dropdown
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         mgmtEmployees = res.data.filter(e => e.role_code === 'MGMT');
         populateMgmtSelect();
       }
@@ -217,7 +214,7 @@ function loadFormData() {
   // Load clients
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         const sel = document.getElementById('f_cli_id');
         sel.innerHTML = '<option value="">— None / Internal —</option>' +
           res.data.map(c => `<option value="${esc(c.cli_id)}">${esc(c.cli_id)} — ${esc(c.client_name)}</option>`).join('');
@@ -294,7 +291,7 @@ function loadProjectsForClient() {
 
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         prjSel.innerHTML = '<option value="">— None —</option>' +
           res.data.map(p => `<option value="${esc(p.prj_id)}">${esc(p.prj_id)} — ${esc(p.project_name)}</option>`).join('');
       }
@@ -347,7 +344,7 @@ function submitTask() {
     .withSuccessHandler(function(res) {
       btn.disabled    = false;
       btn.textContent = 'Create Task';
-      if (!res.success) { setError(res.message || 'Create failed.'); return; }
+      if (!res || !res.success) { setError(res.message || 'Create failed.'); return; }
       showToast('Task ' + res.data.tsk_id + ' created!', 'success');
       resetForm();
     })
@@ -389,6 +386,15 @@ function showToast(msg, type) {
 function esc(str) {
   return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+  // Expose functions used by inline onclick attributes
+  window.resetForm = resetForm;
+  window.submitTask = submitTask;
+
+  window.loadProjectsForClient = loadProjectsForClient;
+  window.onTaskTypeChange = onTaskTypeChange;
+  window.updateApprovalPreview = updateApprovalPreview;
+})();
 </script>
 </body>
 </html>

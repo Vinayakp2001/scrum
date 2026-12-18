@@ -178,14 +178,8 @@ textarea:focus,select:focus,input:focus{outline:2px solid var(--primary);border-
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || '');
+(function() {
 
-const EMPLOYEE = (() => {
-  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
-  catch(e) { return {}; }
-})();
 
 let currentTab      = 'outgoing';
 let outgoingCDRs    = [];
@@ -196,7 +190,7 @@ let activeCdrId     = null;
 let selectedEmpId   = '';
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('cwmsPageReady', () => {
   loadAll();
   document.getElementById('searchInput').addEventListener('input', renderTable);
   document.getElementById('statusFilter').addEventListener('change', renderTable);
@@ -530,6 +524,19 @@ function callServer(fn, ...args) {
       [fn](...args);
   });
 }
+
+  // Expose functions used by inline onclick attributes
+  window.closeModal = closeModal;
+  window.goToForm = goToForm;
+  window.loadAll = loadAll;
+  window.openDetail = openDetail;
+  window.promptCancel = promptCancel;
+  window.selectEmp = selectEmp;
+  window.submitAccept = submitAccept;
+  window.submitReject = submitReject;
+  window.switchTab = switchTab;
+
+})();
 </script>
 </body>
 </html>

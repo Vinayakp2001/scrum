@@ -208,9 +208,8 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  const SESSION = sessionStorage.getItem('cwms_session');
-  const EMP     = JSON.parse(sessionStorage.getItem('cwms_employee') || '{}');
-  const isMgmt  = EMP.role_code === 'MGMT';
+(function() {
+  var isMgmt = EMP.role_code === 'MGMT';
 
   let currentPrjId   = null;
   let currentData    = { milestones: [], financials: null, invoices: [] };
@@ -218,7 +217,7 @@
   // ── Bootstrap: load project list ─────────────────────────────────────────
   google.script.run
     .withSuccessHandler(function(result) {
-      if (!result.success) { showToast('Failed to load projects.'); return; }
+      if (!result || !result.success) { showToast('Failed to load projects.'); return; }
       const sel = document.getElementById('projectSelect');
       (result.data || []).forEach(function(p) {
         const opt = document.createElement('option');
@@ -242,19 +241,19 @@
     function checkDone() { if (++done === 3) render(); }
 
     google.script.run.withSuccessHandler(function(r) {
-      currentData.milestones = r.success ? (r.data || []) : [];
+      currentData.milestones = (r && r.success) ? (r.data || []) : [];
       checkDone();
     }).withFailureHandler(function() { currentData.milestones = []; checkDone(); })
       .getProjectMilestones(SESSION, currentPrjId);
 
     google.script.run.withSuccessHandler(function(r) {
-      currentData.financials = r.success ? r.data : null;
+      currentData.financials = (r && r.success) ? r.data : null;
       checkDone();
     }).withFailureHandler(function() { currentData.financials = null; checkDone(); })
       .getProjectFinancials(SESSION, currentPrjId);
 
     google.script.run.withSuccessHandler(function(r) {
-      currentData.invoices = r.success ? (r.data || []) : [];
+      currentData.invoices = (r && r.success) ? (r.data || []) : [];
       checkDone();
     }).withFailureHandler(function() { currentData.invoices = []; checkDone(); })
       .getProjectInvoices(SESSION, currentPrjId);
@@ -393,7 +392,7 @@
 
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Milestone added.');
         toggleForm('milestoneForm');
         document.getElementById('mTitle').value = '';
@@ -409,7 +408,7 @@
     if (!confirm('Mark this milestone as Completed?')) return;
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Milestone completed.');
         loadProject();
       })
@@ -421,7 +420,7 @@
     if (!confirm('Delete this milestone?')) return;
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Milestone deleted.');
         loadProject();
       })
@@ -438,7 +437,7 @@
 
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Expense added.');
         toggleForm('expenseForm');
         ['eCategory','eAmount','eDate','eDesc'].forEach(function(id){ document.getElementById(id).value = ''; });
@@ -452,7 +451,7 @@
     if (!confirm('Remove this expense?')) return;
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast('Expense removed.');
         loadProject();
       })
@@ -468,7 +467,7 @@
 
     google.script.run
       .withSuccessHandler(function(r) {
-        if (!r.success) { showToast(r.message || 'Failed.'); return; }
+        if (!r || !r.success) { showToast(r.message || 'Failed.'); return; }
         showToast(r.data.status === 'Pending Approval'
           ? 'Invoice raised — pending Management approval.'
           : 'Invoice created as Draft.');
@@ -499,6 +498,18 @@
     t.classList.add('show');
     setTimeout(function() { t.classList.remove('show'); }, 3000);
   }
+
+  // Expose functions used by inline onclick attributes
+  window.addExpense = addExpense;
+  window.addMilestone = addMilestone;
+  window.completeMilestone = completeMilestone;
+  window.deleteMilestone = deleteMilestone;
+  window.raiseInvoice = raiseInvoice;
+  window.removeExpense = removeExpense;
+  window.toggleForm = toggleForm;
+
+  window.loadProject = loadProject;
+})();
 </script>
 </body>
 </html>

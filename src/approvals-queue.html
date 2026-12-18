@@ -163,21 +163,15 @@ textarea:focus{outline:2px solid var(--primary);border-color:transparent}
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
+(function() {
 // Injected by app shell
-const SESSION_TOKEN = window.parent && window.parent.SESSION_TOKEN
-  ? window.parent.SESSION_TOKEN
-  : (window.SESSION_TOKEN || '');
 
-const EMPLOYEE = (() => {
-  try { return JSON.parse(window.parent && window.parent.EMPLOYEE_JSON ? window.parent.EMPLOYEE_JSON : '{}'); }
-  catch(e) { return {}; }
-})();
 
 let allApprovals = [];
 let activeAprId  = null;
 
 // ── Bootstrap ──────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('cwmsPageReady', () => {
   loadApprovals();
   document.getElementById('searchInput').addEventListener('input', renderTable);
   document.getElementById('statusFilter').addEventListener('change', renderTable);
@@ -406,6 +400,14 @@ function callServer(fn, ...args) {
       [fn](...args);
   });
 }
+
+  // Expose functions used by inline onclick attributes
+  window.closeModal = closeModal;
+  window.loadApprovals = loadApprovals;
+  window.openDetail = openDetail;
+  window.submitDecision = submitDecision;
+
+})();
 </script>
 </body>
 </html>

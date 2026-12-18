@@ -173,14 +173,14 @@ tr:hover td{background:#f8f9fa}
 </div>
 
 <script>
-const SESSION_TOKEN = window.parent.sessionStorage.getItem('cwms_session') || '';
-const EMPLOYEE = JSON.parse(window.parent.sessionStorage.getItem('cwms_employee') || '{}');
+(function() {
+
 
 let currentSprintId = null;
 let allSprintsData  = [];
 
 /* ── Init ── */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('cwmsPageReady', () => {
   document.getElementById('deptLabel').textContent =
     'Dept: ' + (EMPLOYEE.dept_id || '') + ' · ' + (EMPLOYEE.full_name || '');
 
@@ -383,7 +383,7 @@ function submitCreateSprint() {
 
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         showToast('Sprint created: ' + res.data.spr_id, 'success');
         closeCreateModal();
         document.getElementById('newTargets').value = '';
@@ -403,7 +403,7 @@ function addTask() {
 
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         showToast('Task added.', 'success');
         document.getElementById('addTaskId').value = '';
         loadSprintTasks(currentSprintId, true);
@@ -420,7 +420,7 @@ function removeTask(taskId) {
 
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         showToast('Task removed.', 'success');
         loadSprintTasks(currentSprintId, true);
       } else {
@@ -442,7 +442,7 @@ function submitCompleteSprint() {
 
   google.script.run
     .withSuccessHandler(res => {
-      if (res.success) {
+      if (res && res.success) {
         showToast(res.data.message, 'success');
         closeCompleteModal();
         document.getElementById('reviewNotes').value = '';
@@ -474,6 +474,19 @@ function showToast(msg, type) {
   c.appendChild(t);
   setTimeout(() => t.remove(), 3500);
 }
+
+  // Expose functions used by inline onclick attributes
+  window.addTask = addTask;
+  window.closeCompleteModal = closeCompleteModal;
+  window.closeCreateModal = closeCreateModal;
+  window.loadAll = loadAll;
+  window.openCompleteModal = openCompleteModal;
+  window.openCreateModal = openCreateModal;
+  window.removeTask = removeTask;
+  window.submitCompleteSprint = submitCompleteSprint;
+  window.submitCreateSprint = submitCreateSprint;
+
+})();
 </script>
 </body>
 </html>

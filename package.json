@@ -6,7 +6,9 @@
     "push":   "clasp push",
     "pull":   "clasp pull",
     "deploy": "clasp deploy",
-    "logs":   "clasp logs"
+    "logs":   "clasp logs",
+    "release": "node scripts/release.js",
+    "lf":     "node scripts/normalize-lf.js"
   },
   "devDependencies": {
     "@google/clasp": "^2.4.2"

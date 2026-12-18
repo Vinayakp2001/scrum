@@ -50,6 +50,7 @@ function getMyProfile(sessionToken) {
  * @returns {{success: boolean, data?: Array, error?: string}}
  */
 function getAllEmployees(sessionToken) {
+  try {
   const authResult = _requireAuth(sessionToken, 'EMPLOYEE_MANAGE');
   if (!authResult.success) return authResult;
 
@@ -64,10 +65,16 @@ function getAllEmployees(sessionToken) {
   for (let i = 1; i < data.length; i++) {
     const emp = _rowToObject(headers, data[i]);
     emp.dept_name = deptMap[emp.dept_id] || emp.dept_id;
-    employees.push(_publicEmployeeView(emp));
+    // Stringify test — catches Error objects from sheet formula errors
+    const view = _publicEmployeeView(emp);
+    employees.push(view);
   }
 
   return successResponse(employees);
+  } catch (err) {
+    console.error('[Employees] getAllEmployees crash: ' + err.message + ' | stack: ' + (err.stack || ''));
+    return errorResponse('INTERNAL_ERROR', 'getAllEmployees failed: ' + err.message);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -413,20 +420,31 @@ function _enrichEmployeeWithDept(emp) {
  * @returns {Object}
  */
 function _publicEmployeeView(emp) {
+  // Convert any Date objects to ISO strings — Apps Script's IPC layer can
+  // fail silently if the response contains non-plain values.
+  function safeDate(val) {
+    if (!val) return '';
+    if (val instanceof Date) return formatDate(val);
+    return String(val).substring(0, 10);
+  }
+  function safeStr(val) {
+    if (val === null || val === undefined) return '';
+    if (val instanceof Date) return val.toISOString();
+    return String(val);
+  }
   return {
-    emp_id:            emp.emp_id,
-    full_name:         emp.full_name,
-    google_email:      emp.google_email,
-    dept_id:           emp.dept_id,
-    dept_name:         emp.dept_name || '',
-    designation:       emp.designation,
-    dept_head_emp_id:  emp.dept_head_emp_id,
-    role_code:         emp.role_code,
-    employment_status: emp.employment_status,
-    date_joined:       emp.date_joined,
-    notes:             emp.notes,
-    created_at:        emp.created_at,
-    updated_at:        emp.updated_at
+    emp_id:            safeStr(emp.emp_id),
+    full_name:         safeStr(emp.full_name),
+    google_email:      safeStr(emp.google_email),
+    dept_id:           safeStr(emp.dept_id),
+    dept_name:         safeStr(emp.dept_name),
+    designation:       safeStr(emp.designation),
+    dept_head_emp_id:  safeStr(emp.dept_head_emp_id),
+    role_code:         safeStr(emp.role_code),
+    employment_status: safeStr(emp.employment_status),
+    date_joined:       safeDate(emp.date_joined),
+    notes:             safeStr(emp.notes),
+    created_at:        safeStr(emp.created_at),
+    updated_at:        safeStr(emp.updated_at)
   };
-  // google_sub is intentionally excluded
 }

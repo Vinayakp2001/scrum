@@ -249,13 +249,14 @@ function createSession(employee) {
 
   const sessionToken = Utilities.getUuid();
   const sessionData  = JSON.stringify({
-    emp_id:     employee.emp_id,
-    google_sub: employee.google_sub,
-    role_code:  employee.role_code,
-    dept_id:    employee.dept_id,
-    full_name:  employee.full_name,
-    created_at: Date.now(),
-    expires_at: Date.now() + expiryMs
+    emp_id:       employee.emp_id,
+    google_sub:   employee.google_sub   || '',
+    google_email: employee.google_email || '',
+    role_code:    employee.role_code,
+    dept_id:      employee.dept_id,
+    full_name:    employee.full_name,
+    created_at:   Date.now(),
+    expires_at:   Date.now() + expiryMs
   });
 
   CacheService.getScriptCache().put(sessionToken, sessionData, expirySecs);
@@ -310,7 +311,11 @@ function _requireAuth(sessionToken, actionCode) {
 
   // --- Re-validate employee status from Employees sheet (live check) ---
   // This catches deactivations that happen mid-session.
-  const result = _findEmployeeBySub(session.google_sub);
+  // Fall back to email lookup when google_sub is not yet populated (first-login via loginByEmail).
+  let result = session.google_sub ? _findEmployeeBySub(session.google_sub) : null;
+  if (!result && session.google_email) {
+    result = _findEmployeeByEmail(session.google_email);
+  }
   if (!result) {
     return errorResponse('NOT_REGISTERED', 'Your account is no longer registered in the system.');
   }

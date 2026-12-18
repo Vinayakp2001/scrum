@@ -14,4 +14,8 @@ node_modules/
 setup/
 
 # one-off scripts
-scripts/session*.js
+fix_pages.py
+# editor mirrors of src/*.gs — duplicated backend code, never push
+src/*.js
+# release/lf pipeline — release.js hardcodes script + deployment IDs
+scripts/
